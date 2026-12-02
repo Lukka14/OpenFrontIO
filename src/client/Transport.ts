@@ -165,6 +165,16 @@ export class SendDonateGoldIntentEvent implements GameEvent {
   ) {}
 }
 
+// OpenPlus bounties. `asHost`: the spectating host's free bounty.
+export class SendBountyIntentEvent implements GameEvent {
+  constructor(
+    public readonly target: string,
+    public readonly gold: number,
+    public readonly remove: boolean,
+    public readonly asHost: boolean,
+  ) {}
+}
+
 export class SendDonateTroopsIntentEvent implements GameEvent {
   constructor(
     public readonly recipient: PlayerView,
@@ -344,6 +354,14 @@ export class Transport {
     );
     this.subscribe(SendDonateTroopsIntentEvent, (e) =>
       this.onSendDonateTroopIntent(e),
+    );
+    this.subscribe(SendBountyIntentEvent, (e) =>
+      this.sendIntent({
+        type: e.asHost ? "host_bounty" : "bounty",
+        target: e.target,
+        gold: e.gold,
+        remove: e.remove,
+      }),
     );
     this.subscribe(SendQuickChatEvent, (e) => this.onSendQuickChatIntent(e));
     this.subscribe(SendEmbargoIntentEvent, (e) => this.onSendEmbargoIntent(e));

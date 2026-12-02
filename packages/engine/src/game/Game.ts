@@ -715,6 +715,21 @@ export interface Game extends GameLike {
   /** Tick each player was last hit by a nation MIRV, shared by all nations. */
   nationMirvTargets(): Map<PlayerID, Tick>;
   conquerPlayer(conqueror: Player, conquered: Player): void;
+
+  // OpenPlus bounties (see game/Bounties.ts). `setter` null is the
+  // spectating host. Both return why they refused, or null when done.
+  placeBounty(
+    setter: Player | null,
+    target: Player,
+    gold: bigint,
+  ): string | null;
+  removeBounty(setter: Player | null, target: Player): string | null;
+  /** Total gold on `target`'s head. */
+  bountyOn(target: Player): bigint;
+  /** The player `setter` currently has a bounty on, if any. */
+  bountyTargetOf(setter: Player): Player | null;
+  /** Drops every bounty on `target`; the gold is lost. */
+  clearBountiesOn(target: Player): void;
   miniWaterHPA(): PathFinder<number> | null;
   miniWaterGraph(): AbstractGraph | null;
   getWaterComponent(tile: TileRef): number | null;

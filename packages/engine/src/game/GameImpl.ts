@@ -86,6 +86,7 @@ import type {
 } from "../snapshot/SnapshotContext";
 import { AllianceImpl } from "./AllianceImpl";
 import { AllianceRequestImpl } from "./AllianceRequestImpl";
+import { Bounties } from "./Bounties";
 import {
   Alliance,
   AllianceRequest,
@@ -171,6 +172,8 @@ export class GameImpl implements Game {
   private nextAllianceID: number = 0;
 
   private _mirvsLaunched = 0;
+  // OpenPlus bounties (game/Bounties.ts).
+  private _bounties = new Bounties();
   private shipStaggers = { tradeShip: 0, transportShip: 0 };
   private _nationMirvTargets = new Map<PlayerID, Tick>();
 
@@ -603,6 +606,8 @@ export class GameImpl implements Game {
   }
 
   private addViewResync(): void {
+    // A view rebuilt from a snapshot never saw the bounty board's updates.
+    if (!this._bounties.isEmpty()) this.emitBounties();
     const map = this._map as GameMapImpl;
     const numTiles = map.width() * map.height();
     for (let tile = 0; tile < numTiles; tile++) {
@@ -1823,6 +1828,7 @@ export class GameImpl implements Game {
       shipStaggers: { ...this.shipStaggers },
       nationMirvTargets: [...this._nationMirvTargets],
       mirvsLaunched: this._mirvsLaunched,
+      bounties: this._bounties.snapshot(),
       rail: w.versioned(
         RailNetworkSnapshot,
         (this._railNetwork as RailNetworkImpl).snapshot(w),
@@ -1902,6 +1908,7 @@ export class GameImpl implements Game {
     this.shipStaggers = { ...s.shipStaggers };
     this._nationMirvTargets = new Map(s.nationMirvTargets);
     this._mirvsLaunched = s.mirvsLaunched;
+    this._bounties.restore(s.bounties);
     (this._railNetwork as RailNetworkImpl).restoreSnapshot(
       readVersioned(RailNetworkSnapshot, s.rail),
       r,
@@ -2006,6 +2013,87 @@ export class GameImpl implements Game {
     }
   }
 
+  // ---------------------------------------------------------------- bounties
+
+  placeBounty(
+    setter: Player | null,
+    target: Player,
+    gold: bigint,
+  ): string | null {
+    const raising =
+      setter !== null && this._bounties.targetOf(setter.id()) === target.id();
+    const refused = this._bounties.place(setter, target, gold);
+    if (refused !== null) return refused;
+    this.displayMessage(
+      setter === null
+        ? "events_display.bounty_placed_host"
+        : raising
+          ? "events_display.bounty_raised"
+          : "events_display.bounty_placed",
+      MessageType.BOUNTY,
+      null,
+      undefined,
+      {
+        setter: setter === null ? "" : setter.displayName(),
+        target: target.displayName(),
+        gold: renderNumber(gold),
+        total: renderNumber(this._bounties.totalOn(target.id())),
+      },
+      undefined,
+      target.id(),
+    );
+    this.emitBounties();
+    return null;
+  }
+
+  removeBounty(setter: Player | null, target: Player): string | null {
+    const refused = this._bounties.remove(setter, target);
+    if (refused !== null) return refused;
+    this.emitBounties();
+    return null;
+  }
+
+  bountyOn(target: Player): bigint {
+    return this._bounties.totalOn(target.id());
+  }
+
+  bountyTargetOf(setter: Player): Player | null {
+    const id = this._bounties.targetOf(setter.id());
+    return id === null || !this.hasPlayer(id) ? null : this.player(id);
+  }
+
+  clearBountiesOn(target: Player): void {
+    if (this._bounties.takeAll(target.id()) > 0n) this.emitBounties();
+  }
+
+  private payBounty(conqueror: Player, conquered: Player): void {
+    const total = this._bounties.takeAll(conquered.id());
+    if (total === 0n) return;
+    const claimed = conqueror.type() === PlayerType.Human;
+    if (claimed) conqueror.addGold(total);
+    this.displayMessage(
+      claimed ? "events_display.bounty_claimed" : "events_display.bounty_lost",
+      MessageType.BOUNTY,
+      null,
+      total,
+      {
+        name: conqueror.displayName(),
+        target: conquered.displayName(),
+        gold: renderNumber(total),
+      },
+      undefined,
+      conquered.id(),
+    );
+    this.emitBounties();
+  }
+
+  private emitBounties(): void {
+    this.addUpdate({
+      type: GameUpdateType.Bounty,
+      bounties: this._bounties.entries(),
+    });
+  }
+
   conquerPlayer(conqueror: Player, conquered: Player) {
     if (conquered.isDisconnected() && conqueror.isOnSameTeam(conquered)) {
       const ships = conquered
@@ -2063,6 +2151,10 @@ export class GameImpl implements Game {
       // Record stats
       this.stats().goldWar(conqueror, conquered, goldCaptured);
     }
+
+    // OpenPlus bounties: the human who conquers the target collects every
+    // bounty on them. Conquered by a nation or bot, the gold is lost.
+    this.payBounty(conqueror, conquered);
 
     // OFM: per-kill log for standings (humans-only filtered in recordKill).
     this.stats().recordKill(conqueror, conquered, this.ticks());
@@ -2122,6 +2214,9 @@ export const GameSnapshot = snapshotType({
     shipStaggers: z.object({ tradeShip: zInt(), transportShip: zInt() }),
     nationMirvTargets: z.array(z.tuple([z.string(), zInt()])),
     mirvsLaunched: zInt(),
+    // OpenPlus bounties: [target, setter (PlayerID or host key), gold].
+    // Optional so snapshots taken before bounties existed still restore.
+    bounties: z.array(z.tuple([z.string(), z.string(), z.string()])).optional(),
     rail: VersionedSchema,
     water: VersionedSchema,
     sharedWaterCache: VersionedSchema,

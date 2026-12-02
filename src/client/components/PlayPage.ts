@@ -5,7 +5,6 @@ import "./CosmeticBackground";
 import "./JingleJamBanner";
 import "./NavAccountMenu";
 import "./NavUtilityIcons";
-import "./NewsBox";
 import "./StreamingNow";
 
 @customElement("play-page")
@@ -94,8 +93,8 @@ export class PlayPage extends LitElement {
 
           <!-- Left column: news banner + identity row, stacked tight. -->
           <div class="flex flex-col gap-2 min-w-0">
-            <!-- Off on compact screens (see styles.css), like Streaming Now. -->
-            <news-box class="compact:hidden"></news-box>
+            <!-- Self-hosted (OpenPlus): OpenFront's news banner (tournaments,
+                 sales, Steam awards) is removed. -->
 
             <!-- Identity row: username over the currently selected cosmetic background. -->
             <div

@@ -150,6 +150,20 @@ export function authorizeIntent(
       }
       return null;
 
+    // OpenPlus: the spectating host's free bounty. The engine ignores it from
+    // anyone who is a player, so the host must also be spectating.
+    case "host_bounty":
+      if (!actor.isLobbyCreator) {
+        return {
+          status: 403,
+          error: "only the lobby creator can set host bounties",
+        };
+      }
+      if (!game.hasStarted) {
+        return { status: 409, error: "game not started" };
+      }
+      return null;
+
     case "toggle_pause":
       if (!actor.isLobbyCreator && !actor.isAdminBot) {
         return { status: 403, error: "only the lobby creator can pause" };

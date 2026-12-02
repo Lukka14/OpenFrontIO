@@ -124,6 +124,8 @@ export enum GameUpdateType {
   SpawnPhaseEnd,
   GamePaused,
   DonateEvent,
+  // OpenPlus: the full bounty board, sent whenever it changes.
+  Bounty,
 }
 
 export type GameUpdate =
@@ -149,7 +151,25 @@ export type GameUpdate =
   | EmbargoUpdate
   | SpawnPhaseEndUpdate
   | GamePausedUpdate
-  | DonateEventUpdate;
+  | DonateEventUpdate
+  | BountyUpdate;
+
+// OpenPlus bounties. One entry per player with a bounty on them; `total` is
+// the sum of every contribution. A contribution's `setter` is the PlayerID
+// that paid it, or null for the spectating host's free bounty.
+export interface BountyContribution {
+  setter: string | null;
+  gold: number;
+}
+export interface BountyEntry {
+  target: string;
+  total: number;
+  contributions: BountyContribution[];
+}
+export interface BountyUpdate {
+  type: GameUpdateType.Bounty;
+  bounties: BountyEntry[];
+}
 
 export interface BonusEventUpdate {
   type: GameUpdateType.BonusEvent;

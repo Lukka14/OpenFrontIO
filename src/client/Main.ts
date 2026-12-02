@@ -79,12 +79,12 @@ import {
   isSteamShell,
   type DesktopUpdateState,
 } from "./DesktopShell";
-import "./FeaturedStream";
 import {
   claimGameClientReload,
   loadGameClient,
   prefetchGameClient,
 } from "./GameClientLoader";
+import "./FeaturedStream";
 import {
   GameModeSelector,
   joinIsGateable,
@@ -95,9 +95,10 @@ import { gamePortal } from "./GamePortal";
 import { GameStartingModal } from "./GameStartingModal";
 import { syncHashedEmail } from "./HashedEmail";
 import type { HelpModal } from "./HelpModal";
-import "./HomepagePromos";
 import type { HomepagePromos } from "./HomepagePromos";
+import "./HomepagePromos";
 import type { HostLobbyModal as HostPrivateLobbyModal } from "./HostLobbyModal";
+import { rememberHostedGame } from "./HostSession";
 import { applyHudScale } from "./HudScale";
 import { showInGameAlert, showInGameConfirm } from "./InGameModal";
 import type { JoinLobbyModal } from "./JoinLobbyModal";
@@ -2307,6 +2308,9 @@ class Client {
           ? (readTurnstilePassTimestamp(passPersistentId) ?? Date.now())
           : undefined;
 
+      // OpenPlus: the creator token marks this browser as the host (for the
+      // spectating host's bounty panel, see HostSession).
+      if (lobby.creatorToken !== undefined) rememberHostedGame(lobby.gameID);
       const newLobbyHandle = joinLobby(this.eventBus, {
         gameID: lobby.gameID,
         cosmetics,

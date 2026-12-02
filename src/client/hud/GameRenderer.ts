@@ -25,6 +25,7 @@ import { FrameProfiler } from "./FrameProfiler";
 import { ActionableEvents } from "./layers/ActionableEvents";
 import { AlertFrame } from "./layers/AlertFrame";
 import { AttacksDisplay } from "./layers/AttacksDisplay";
+import { BountyPanel } from "./layers/BountyPanel";
 import { BuildMenu } from "./layers/BuildMenu";
 import { ChatDisplay } from "./layers/ChatDisplay";
 import { ChatModal } from "./layers/ChatModal";
@@ -164,6 +165,15 @@ export function createRenderer(
   }
   winModal.eventBus = eventBus;
   winModal.game = game;
+
+  // OpenPlus bounties.
+  const bountyPanel = document.querySelector("bounty-panel") as BountyPanel;
+  if (bountyPanel instanceof BountyPanel) {
+    bountyPanel.eventBus = eventBus;
+    bountyPanel.game = game;
+  } else {
+    console.error("bounty panel not found");
+  }
 
   const newLobbyPrompt = document.querySelector(
     "new-lobby-prompt",
@@ -375,6 +385,7 @@ export function createRenderer(
     controlPanel,
     playerInfo,
     winModal,
+    ...(bountyPanel instanceof BountyPanel ? [bountyPanel] : []),
     newLobbyPrompt,
     replayPanel,
     settingsModal,
@@ -402,6 +413,7 @@ export function createRenderer(
     controlPanel,
     playerInfo,
     winModal,
+    ...(bountyPanel instanceof BountyPanel ? [bountyPanel] : []),
     newLobbyPrompt,
     replayPanel,
     settingsModal,

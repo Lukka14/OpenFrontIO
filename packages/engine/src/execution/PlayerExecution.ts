@@ -93,6 +93,9 @@ export class PlayerExecution implements Execution {
         .filter((p) => p.type() !== PlayerType.Bot).length;
       this.mg.stats().recordDeathPosition(this.player, stillStanding + 1);
       this.mg.stats().playerKilled(this.player, ticks);
+      // OpenPlus: died without being conquered (a conquest already paid out
+      // in GameImpl.conquerPlayer), so any bounty on them is lost.
+      this.mg.clearBountiesOn(this.player);
       return;
     }
 

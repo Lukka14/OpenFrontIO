@@ -16,14 +16,9 @@ import type { LeaderboardTribeTable } from "./components/leaderboard/Leaderboard
 import { modalHeader } from "./components/ui/ModalHeader";
 import { translateText } from "./Utils";
 
-const TAB_KEYS = [
-  "glory",
-  "players",
-  "players2v2",
-  "playersFfa",
-  "clans",
-  "tribes",
-] as const;
+// Self-hosted: only the Glory board (see modalConfig). Listing just it also
+// stops the modal preloading the hosted-API boards in the background.
+const TAB_KEYS = ["glory"] as const;
 
 // Tab key -> ladder. "players" predates the 2v2 ladder and stays the 1v1 tab
 // so existing `#modal=leaderboard&tab=players` links keep working. The ladder
@@ -60,29 +55,11 @@ export class LeaderboardModal extends BaseModal {
 
   protected modalConfig() {
     return {
-      tabs: [
-        // First, so it's what the leaderboard opens on: it's the board this
-        // self-hosted server keeps (the others need OpenFront's hosted API).
-        { key: "glory", label: translateText("glory.tab") },
-        {
-          key: "players",
-          label: translateText("leaderboard_modal.ranked_tab"),
-        },
-        {
-          key: "players2v2",
-          label: translateText("leaderboard_modal.ranked_2v2_tab"),
-        },
-        {
-          key: "playersFfa",
-          label: translateText(
-            this.ffaRatingLive
-              ? "leaderboard_modal.ffa_rating_tab"
-              : "leaderboard_modal.ranked_ffa_tab",
-          ),
-        },
-        { key: "clans", label: translateText("leaderboard_modal.clans_tab") },
-        { key: "tribes", label: translateText("leaderboard_modal.tribes_tab") },
-      ],
+      // Self-hosted (OpenPlus): Glory is the only board this server keeps.
+      // The ranked, clan and tribe boards need OpenFront's hosted API, so
+      // their tabs are gone (their components stay, unused, for upstream
+      // merges).
+      tabs: [{ key: "glory", label: translateText("glory.tab") }],
     };
   }
 

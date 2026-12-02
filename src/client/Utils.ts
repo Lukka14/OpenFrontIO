@@ -600,6 +600,8 @@ export function getMessageTypeClasses(type: MessageType): string {
     case MessageType.DONATION_SENT:
     case MessageType.DONATION_RECEIVED:
       return severityColors["blue"];
+    case MessageType.BOUNTY:
+      return severityColors["success"];
     case MessageType.MIRV_INBOUND:
     case MessageType.NUKE_INBOUND:
     case MessageType.HYDROGEN_BOMB_INBOUND:

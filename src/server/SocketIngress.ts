@@ -183,7 +183,15 @@ export class SocketIngress {
     // A spectator is not in the simulation, so none of what it sends can be
     // game state. Without this, claiming to spectate is a way past the lobby
     // cap and into the intent stream.
-    if (client.spectator && SPECTATOR_BLOCKED_MESSAGES.has(clientMsg.type)) {
+    // OpenPlus exception: a spectating host may send host_bounty (who may is
+    // checked again in IntentAuthorization: the lobby creator only).
+    const hostBounty =
+      clientMsg.type === "intent" && clientMsg.intent.type === "host_bounty";
+    if (
+      client.spectator &&
+      !hostBounty &&
+      SPECTATOR_BLOCKED_MESSAGES.has(clientMsg.type)
+    ) {
       // Debug-only: a spectator probing blocked types produces one line per
       // message, which dominates warn volume at scale.
       this.log.debug(`dropping ${clientMsg.type} from spectator`, {

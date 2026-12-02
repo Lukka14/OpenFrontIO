@@ -13,6 +13,7 @@ import {
   UnitType,
 } from "@openfront/engine-api/game/GameTypes";
 import {
+  BountyEntry,
   GameUpdateType,
   GameUpdateViewData,
   SpawnPhaseEndUpdate,
@@ -236,6 +237,12 @@ export class GameView implements GameLike {
     return this.lastUpdate?.updates ?? null;
   }
 
+  // OpenPlus bounties: the current board, biggest first.
+  private _bounties: BountyEntry[] = [];
+  public bounties(): readonly BountyEntry[] {
+    return this._bounties;
+  }
+
   public isPaused(): boolean {
     const pauses = this.lastUpdate?.updates[GameUpdateType.GamePaused];
     return pauses?.[pauses.length - 1]?.paused ?? false;
@@ -264,6 +271,12 @@ export class GameView implements GameLike {
     this.toDelete.clear();
 
     this.lastUpdate = gu;
+
+    // OpenPlus bounties: each update carries the whole board.
+    const bountyUpdates = gu.updates[GameUpdateType.Bounty];
+    if (bountyUpdates !== undefined && bountyUpdates.length > 0) {
+      this._bounties = bountyUpdates[bountyUpdates.length - 1].bounties;
+    }
 
     this.updatedTiles = [];
     this.updatedTerrainTiles = [];

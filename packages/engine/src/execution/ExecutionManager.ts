@@ -13,6 +13,7 @@ import { AllianceRequestExecution } from "./alliance/AllianceRequestExecution";
 import { BreakAllianceExecution } from "./alliance/BreakAllianceExecution";
 import { AttackExecution } from "./AttackExecution";
 import { BoatRetreatExecution } from "./BoatRetreatExecution";
+import { BountyExecution } from "./BountyExecution";
 import { ConstructionExecution } from "./ConstructionExecution";
 import { DeleteUnitExecution } from "./DeleteUnitExecution";
 import { DonateGoldExecution } from "./DonateGoldExecution";
@@ -59,6 +60,18 @@ export class Executor {
 
   createExec(intent: StampedIntent): Execution {
     const player = this.mg.playerByClientID(intent.clientID);
+    // OpenPlus: the spectating host's free bounty. Spectators have no Player,
+    // and the server only accepts this intent from the lobby creator; a
+    // lobby creator who is playing uses the ordinary "bounty" intent.
+    if (intent.type === "host_bounty") {
+      if (player) return new NoOpExecution();
+      return new BountyExecution(
+        null,
+        intent.target,
+        intent.gold,
+        intent.remove,
+      );
+    }
     if (!player) {
       console.warn(`player with clientID ${intent.clientID} not found`);
       return new NoOpExecution();
@@ -144,6 +157,13 @@ export class Executor {
         return new MarkDisconnectedExecution(player, intent.isDisconnected);
       case "toggle_pause":
         return new PauseExecution(player, intent.paused);
+      case "bounty":
+        return new BountyExecution(
+          player,
+          intent.target,
+          intent.gold,
+          intent.remove,
+        );
       default:
         throw new Error(`intent type ${intent} not found`);
     }

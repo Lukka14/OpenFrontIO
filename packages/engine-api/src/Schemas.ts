@@ -48,7 +48,9 @@ export type Intent =
   | TogglePauseIntent
   | UpdateGameConfigIntent
   | ToggleGameStartTimer
-  | SetLobbyScenarioIntent;
+  | SetLobbyScenarioIntent
+  | BountyIntent
+  | HostBountyIntent;
 
 export type AttackIntent = z.infer<typeof AttackIntentSchema>;
 export type CancelAttackIntent = z.infer<typeof CancelAttackIntentSchema>;
@@ -598,6 +600,25 @@ export const SetLobbyScenarioIntentSchema = z.object({
   scenario: LobbyScenarioSchema.nullable(),
 });
 
+// Bounties (self-hosted OpenPlus). A player puts gold on another player's
+// head; whoever conquers them collects. `remove` forfeits the player's own
+// bounty (the gold is not returned). `host_bounty` is the spectating host's
+// free version: the server only accepts it from the lobby creator.
+export const BountyIntentSchema = z.object({
+  type: z.literal("bounty"),
+  target: MappedID,
+  gold: zb.float({ min: 0 }),
+  remove: z.boolean(),
+});
+export const HostBountyIntentSchema = z.object({
+  type: z.literal("host_bounty"),
+  target: MappedID,
+  gold: zb.float({ min: 0 }),
+  remove: z.boolean(),
+});
+export type BountyIntent = z.infer<typeof BountyIntentSchema>;
+export type HostBountyIntent = z.infer<typeof HostBountyIntentSchema>;
+
 export const IntentSchema = z.compile(
   z.discriminatedUnion("type", [
     AttackIntentSchema,
@@ -626,6 +647,9 @@ export const IntentSchema = z.compile(
     UpdateGameConfigIntentSchema,
     ToggleGameStartTimerIntentSchema,
     SetLobbyScenarioIntentSchema,
+    // Appended last: the binary wire format encodes the variant's position.
+    BountyIntentSchema,
+    HostBountyIntentSchema,
   ]),
 );
 

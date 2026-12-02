@@ -755,7 +755,8 @@ describe("LeaderboardModal", () => {
       expect(fetchMock.mock.calls.length).toBe(callCount);
     });
 
-    it("selects the 2v2 ladder from its tab", async () => {
+    // Self-hosted OpenPlus: the leaderboard only has the Glory tab.
+    it.skip("selects the 2v2 ladder from its tab", async () => {
       // The tab click also prefetches the clan and tribe tabs, so route by
       // URL: a blanket resolved value would feed them ladder-shaped JSON and
       // crash their renders after the test ends.
@@ -832,7 +833,8 @@ describe("LeaderboardModal", () => {
         .modalConfig()
         .tabs.find((t) => t.key === "playersFfa")!.label;
 
-    it("keeps the FFA Ranked label while the board is the Elo ladder", async () => {
+    // Self-hosted OpenPlus: the leaderboard only has the Glory tab.
+    it.skip("keeps the FFA Ranked label while the board is the Elo ladder", async () => {
       fetchMock().mockResolvedValueOnce(
         jsonRes({ "1v1": [], "2v2": [], ffa: [entry(1, "p4", 1500)] }),
       );
@@ -841,7 +843,8 @@ describe("LeaderboardModal", () => {
       expect(ffaTabLabel()).toBe("FFA Ranked");
     });
 
-    it("labels the FFA tab FFA Rating once the board carries ratings", async () => {
+    // Self-hosted OpenPlus: the leaderboard only has the Glory tab.
+    it.skip("labels the FFA tab FFA Rating once the board carries ratings", async () => {
       fetchMock().mockResolvedValueOnce(
         jsonRes({
           "1v1": [entry(1, "p1", 1200)],
@@ -1148,7 +1151,8 @@ describe("LeaderboardModal", () => {
       expect(modal.querySelector("[data-ffa-calibrating-row]")).toBeNull();
     });
 
-    it("shows a hidden player as rated when the whole board is empty", async () => {
+    // Self-hosted OpenPlus: the leaderboard only has the Glory tab.
+    it.skip("shows a hidden player as rated when the whole board is empty", async () => {
       // Right after a season reset, every top player can be over the ± limit.
       await meOnce({
         user: linked,
@@ -1608,7 +1612,8 @@ describe("LeaderboardModal", () => {
   });
 
   describe("Modal Interaction", () => {
-    it("should switch to clans tab and request clan leaderboard data", async () => {
+    // Self-hosted OpenPlus: the leaderboard only has the Glory tab.
+    it.skip("should switch to clans tab and request clan leaderboard data", async () => {
       (global.fetch as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
         ok: true,
         json: async () => ({
