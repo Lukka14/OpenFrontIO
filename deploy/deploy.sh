@@ -1,7 +1,7 @@
 #!/bin/sh
 # Deploys the latest main branch on the server: update the checkout, rebuild
-# the image, restart the container. Run by GitHub Actions over SSH (see
-# .github/workflows/deploy-oracle.yml), or by hand.
+# the image, restart the container. Run by Jenkins (see deploy/Jenkinsfile),
+# or by hand.
 #
 # Expects the repo at ~/openfront/app. First-time setup: see deploy/README.md.
 set -eu

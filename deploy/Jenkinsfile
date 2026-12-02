@@ -1,0 +1,24 @@
+// Deploys main to openpluss.duckdns.org.
+//
+// Runs on the Jenkins on the oracle server (job "openfront-deploy"): it checks
+// GitHub every 2 minutes and, when main has new commits, runs deploy.sh as
+// the ubuntu user (allowed by /etc/sudoers.d/jenkins-openfront-deploy).
+// Nothing has to reach Jenkins from the internet.
+pipeline {
+  agent any
+  options {
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '30'))
+    timeout(time: 30, unit: 'MINUTES')
+  }
+  triggers {
+    pollSCM('H/2 * * * *')
+  }
+  stages {
+    stage('Deploy') {
+      steps {
+        sh 'sudo -n -H -u ubuntu /home/ubuntu/openfront/app/deploy/deploy.sh'
+      }
+    }
+  }
+}
