@@ -799,10 +799,10 @@ export class WinModal extends LitElement implements Controller {
       isWin: this.isWin,
       gamesPlayed: getGamesPlayed(),
       inIframe,
-      // The Steam desktop build has nothing to wishlist, and the Android app
-      // must not send the player to another store — fall through to the
-      // other promos so the box is never empty.
-      canWishlist: !isDesktopShell(),
+      // Self-hosted (OpenPlus): never promote OpenFront's Steam game. Falls
+      // through to the other promos so the box is never empty. (Upstream:
+      // `!isDesktopShell()`.)
+      canWishlist: false,
       rand: this.rand,
       hasLooks: looks.length > 0,
       canSell: !promotionsHidden(this.userSettings),

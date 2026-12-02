@@ -7,7 +7,6 @@ import {
   isSteamShell,
 } from "../DesktopShell";
 import { currentGameVersion } from "../GameVersion";
-import "./SteamWishlistButton";
 
 @customElement("page-footer")
 export class Footer extends LitElement {
@@ -141,16 +140,11 @@ export class Footer extends LitElement {
           </div>
         </div>
 
-        <!-- Phones keep the full store widget on the play page instead; there
-             is no room for it here. -->
+        <!-- Self-hosted (OpenPlus): the "Buy OpenFront on Steam" box that sat
+             here is removed; the empty column keeps the footer's layout. -->
         <div
           class="hidden lg:flex lg:col-start-3 lg:items-center lg:justify-end lg:pt-2 lg:pr-20"
-        >
-          <steam-wishlist-button
-            campaign="home_desktop"
-            class="min-w-0 flex-1 max-w-[544px]"
-          ></steam-wishlist-button>
-        </div>
+        ></div>
 
         <!-- Single instance: translateText() resolves the active language via
              document.querySelector("lang-selector"), so a second one would
