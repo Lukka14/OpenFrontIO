@@ -909,10 +909,11 @@ class Client {
       } else {
         updateAccountNavButton(userMeResponse);
       }
-      const isAdFree =
-        userMeResponse !== false && userMeResponse.player?.adfree === true;
-      window.adsEnabled =
-        !isAdFree && !gamePortal.isOnGamePortal() && !isDesktopShell();
+      // Self-hosted (OpenPlus): no ads, ever. The ad stack (Playwire RAMP,
+      // AdShield, Admiral) belongs to OpenFront's own accounts and is removed
+      // from index.html; keeping this false also keeps every ad slot, video
+      // promo and the adblock popup out of the page.
+      window.adsEnabled = false;
       syncHashedEmail(userMeResponse, window.adsEnabled).catch((e) =>
         console.warn("Hashed email sync failed", e),
       );
