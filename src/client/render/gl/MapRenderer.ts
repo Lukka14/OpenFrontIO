@@ -411,6 +411,10 @@ export class MapRenderer {
   setMouseWorldPos(x: number, y: number): void {
     this.renderer?.setMouseWorldPos(x, y);
   }
+  /** World top centre of a player's name plate (crown/status row included). */
+  namePlateTop(playerID: string): { x: number; y: number } | null {
+    return this.renderer?.namePlateTop(playerID) ?? null;
+  }
   setHighlightStructureTypes(unitTypes: string[] | null): void {
     this.renderer?.setHighlightStructureTypes(unitTypes);
   }

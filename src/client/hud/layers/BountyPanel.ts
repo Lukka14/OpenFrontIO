@@ -1,13 +1,52 @@
 import { Cell } from "@openfront/engine-api/game/GameTypes";
 import { renderNumber } from "@openfront/engine-lib/Format";
+import { assetUrl } from "@openfront/shared/AssetUrls";
 import { EventBus } from "@openfront/shared/EventBus";
 import { html, LitElement, nothing } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
+import type { MapRenderer } from "../../render/gl";
 import { TransformHandler } from "../../TransformHandler";
 import { SendBountyIntentEvent, SendTestActionEvent } from "../../Transport";
 import { translateText } from "../../Utils";
 import { GameView } from "../../view";
+
+const TARGET_ICON = assetUrl("images/TargetIcon.svg");
+
+/**
+ * The map label is drawn like the game's own name labels: the same bold
+ * Overpass font, a solid fill with a thin light outline, no box behind it.
+ */
+const LABEL_STYLE = `
+@font-face {
+  font-family: "OpenPlusOverpass";
+  src: url("${assetUrl("fonts/overpass-bold.woff")}") format("woff");
+  font-weight: 700;
+  font-display: swap;
+}
+.bounty-label {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 0.25em;
+  white-space: nowrap;
+  font-family: "OpenPlusOverpass", sans-serif;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffd23f;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 0.16em rgba(40, 28, 0, 0.85);
+  transform: translate(-50%, -100%);
+}
+.bounty-label i {
+  width: 1.05em;
+  height: 1.05em;
+  background: currentColor;
+  -webkit-mask: url("${TARGET_ICON}") center / contain no-repeat;
+  mask: url("${TARGET_ICON}") center / contain no-repeat;
+  filter: drop-shadow(0 0 0.06em rgba(40, 28, 0, 0.9));
+}
+`;
 
 const HOST_PRESETS = [
   1_000_000, 10_000_000, 25_000_000, 50_000_000, 100_000_000,
@@ -15,7 +54,7 @@ const HOST_PRESETS = [
 
 /**
  * OpenPlus bounties on the map:
- *   - a "🎯 25M" label under every bounty target's name, following the map
+ *   - a "⌖ 25M" label above every bounty target's name, following the map
  *     (their territory also glows red: WebGLFrameBuilder.syncSmallPlayerGlow);
  *   - the spectating host's free-bounty menu, opened by right-clicking a
  *     player (MainRadialMenu dispatches "openplus-host-bounty").
@@ -27,6 +66,8 @@ export class BountyPanel extends LitElement implements Controller {
   public game: GameView;
   public eventBus: EventBus;
   public transform: TransformHandler;
+  /** Where the game draws each name plate, so the label clears its icons. */
+  public view?: MapRenderer;
 
   @state() private hostMenu: { x: number; y: number; target: string } | null =
     null;
@@ -39,6 +80,12 @@ export class BountyPanel extends LitElement implements Controller {
 
   connectedCallback() {
     super.connectedCallback();
+    if (document.getElementById("bounty-label-style") === null) {
+      const style = document.createElement("style");
+      style.id = "bounty-label-style";
+      style.textContent = LABEL_STYLE;
+      document.head.appendChild(style);
+    }
     document.addEventListener("openplus-host-bounty", this.onHostBounty);
     const loop = () => {
       this.positionLabels();
@@ -78,7 +125,7 @@ export class BountyPanel extends LitElement implements Controller {
     }
   }
 
-  /** One label per bounty target, above its name, moved every frame. */
+  /** One label per bounty target, under its name, moved every frame. */
   private positionLabels() {
     if (!this.game || !this.transform) return;
     this.labels ??= this.querySelector<HTMLDivElement>(".bounty-labels");
@@ -100,24 +147,26 @@ export class BountyPanel extends LitElement implements Controller {
       if (el === null) {
         el = document.createElement("div");
         el.dataset.t = b.target;
-        el.className =
-          "absolute whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 font-extrabold text-white shadow-lg shadow-red-900/60 ring-2 ring-yellow-300 animate-pulse";
+        el.className = "bounty-label";
+        el.append(document.createElement("i"), document.createElement("span"));
         root.appendChild(el);
       }
-      el.textContent = `🎯 BOUNTY ${renderNumber(b.total)}`;
-      // Above the name (centred on x, y and roughly `size` tall), so it
-      // never hides the troop count underneath. Grows with the name.
-      const p = this.transform.worldToScreenCoordinates(
-        new Cell(name.x, name.y - name.size * 0.75),
-      );
+      el.lastElementChild!.textContent = renderNumber(b.total);
+      // On top of the name plate, above the crown and status icons when
+      // they show (the label is anchored at its bottom edge). Scales with
+      // the name.
+      const top = this.view?.namePlateTop(b.target) ?? {
+        x: name.x,
+        y: name.y - name.size * 0.55,
+      };
+      const p = this.transform.worldToScreenCoordinates(new Cell(top.x, top.y));
       const px = Math.min(
-        22,
-        Math.max(12, name.size * this.transform.scale * 0.3),
+        40,
+        Math.max(11, name.size * this.transform.scale * 0.42),
       );
       el.style.fontSize = `${px}px`;
       el.style.left = `${p.x}px`;
       el.style.top = `${p.y}px`;
-      el.style.transform = "translate(-50%, -100%)";
     }
     for (const el of [...root.children] as HTMLDivElement[]) {
       if (!seen.has(el.dataset.t ?? "")) el.remove();

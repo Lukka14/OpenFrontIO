@@ -583,8 +583,13 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
       this.game.bounties?.().find((b) => b.target === player.id())?.total ?? 0;
     if (total <= 0) return html``;
     return html`<span
-      class="shrink-0 whitespace-nowrap rounded bg-red-600 px-1.5 py-0.5 text-xs font-extrabold text-white ring-1 ring-yellow-300"
-      >🎯 ${renderNumber(total)}</span
+      class="inline-flex shrink-0 items-center gap-1 whitespace-nowrap text-xs font-mono font-bold text-yellow-300"
+      title=${translateText("bounty.radial_title")}
+      ><i
+        class="inline-block h-3.5 w-3.5 bg-current"
+        style="-webkit-mask:url(${assetUrl("images/TargetIcon.svg")}) center/contain no-repeat;mask:url(${assetUrl("images/TargetIcon.svg")}) center/contain no-repeat"
+      ></i
+      >${renderNumber(total)}</span
     >`;
   }
 

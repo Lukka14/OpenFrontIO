@@ -1117,6 +1117,9 @@ export class GPURenderer {
   setMouseWorldPos(x: number, y: number): void {
     this.namePass.setMouseWorldPos(x, y);
   }
+  namePlateTop(playerID: string): { x: number; y: number } | null {
+    return this.namePass.namePlateTop(playerID);
+  }
   setHighlightStructureTypes(unitTypes: string[] | null): void {
     this.structurePass.setHighlightTypes(unitTypes);
     this.structureLevelPass.setHighlightTypes(unitTypes);

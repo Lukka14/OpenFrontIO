@@ -751,71 +751,99 @@ export class NamePass {
     this.mouseWorldY = y;
   }
 
+  /** Camera scale from the last draw, for namePlateTop(). */
+  private lastCameraScale = 1;
+
   /**
-   * Find the player whose name plate (name + troops + flag + emoji/status row
-   * + verified badge) is under the cursor, so the whole plate can fade as a
-   * unit. Mirrors the lerp + sizing math in name.vert.glsl and
-   * status-icon.vert.glsl. Returns the smallID, or 0 for none.
+   * World-space top centre of a player's name plate, including the crown /
+   * status / emoji row when one is showing. OpenPlus bounty labels sit on it.
+   */
+  namePlateTop(playerID: string): { x: number; y: number } | null {
+    const slot = this.slots.get(playerID);
+    if (slot === undefined || !slot.alive) return null;
+    const b = this.plateBounds(
+      slot,
+      performance.now() / 1000,
+      this.lastCameraScale,
+    );
+    return { x: b.wx, y: b.top };
+  }
+
+  /**
+   * A name plate's world bounds (name + troops + flag + emoji/status row +
+   * verified badge). Mirrors the lerp + sizing math in name.vert.glsl and
+   * status-icon.vert.glsl.
+   */
+  private plateBounds(slot: PlayerSlot, now: number, cameraScale: number) {
+    const ns = this.settings.name;
+    const t = Math.min(1 - Math.exp(-ns.lerpSpeed * (now - slot.startTime)), 1);
+    const wx = slot.srcX + (slot.tgtX - slot.srcX) * t;
+    const wy = slot.srcY + (slot.tgtY - slot.srcY) * t;
+    const ws = slot.srcScale + (slot.tgtScale - slot.srcScale) * t;
+    const baseSize = Math.max(1, Math.floor(ws));
+    const nameSize = Math.max(4, Math.floor(baseSize * ns.nameScaleFactor));
+    const nameScale = Math.min(baseSize * 0.25, ns.nameScaleCap);
+    let nameWorldScale = (nameSize * nameScale) / this.fontSize;
+    let lineH = this.fontBase * nameWorldScale;
+    const screenSize = lineH * cameraScale;
+    // The shaders enlarge targeted nameplates to the cull threshold so they
+    // stay visible at any zoom. Apply the same boost to the hit-test bounds.
+    if (slot.target && screenSize < ns.cullThreshold) {
+      const boost = ns.cullThreshold / screenSize;
+      nameWorldScale *= boost;
+      lineH = this.fontBase * nameWorldScale;
+    }
+
+    const halfW = slot.nameHalfWidth * nameWorldScale;
+    let left = wx - halfW;
+    let right = wx + halfW;
+    if (slot.flagLayerIdx >= 0) left -= lineH * 1.2 * FLAG_ASPECT;
+
+    // Name line (flag is slightly taller); emoji/status rows sit above it.
+    let top = wy - lineH * 0.6;
+    const hasStatus =
+      slot.crown ||
+      slot.traitor ||
+      slot.disconnected ||
+      slot.alliance ||
+      slot.allianceReq ||
+      slot.target ||
+      slot.embargo ||
+      slot.nukeActive ||
+      slot.inDoomsdayClock ||
+      slot.doomsdayClockDraining ||
+      slot.doomsdayClockDecaying;
+    if (slot.emojiAtlasIdx >= 0) {
+      top = wy - lineH * ns.emojiRowOffset;
+    } else if (hasStatus) {
+      top = wy - lineH * ns.statusRowOffset;
+    }
+    if (slot.static.verified === true) {
+      right += lineH * 0.51;
+      top = Math.min(top, wy - lineH * 0.775);
+    }
+    const bottom = wy + lineH * (1.1 + 0.5 * ns.troopSizeMultiplier);
+
+    return { wx, left, right, top, bottom };
+  }
+
+  /**
+   * Find the player whose name plate is under the cursor, so the whole plate
+   * can fade as a unit. Returns the smallID, or 0 for none.
    */
   private hitTestNamePlate(now: number, cameraMatrix: Float32Array): number {
     const mx = this.mouseWorldX;
     const my = this.mouseWorldY;
-    const ns = this.settings.name;
     // Match the camera-scale calculation in the name shaders.
     const cameraScale = Math.hypot(cameraMatrix[0], cameraMatrix[3]);
+    this.lastCameraScale = cameraScale;
     for (const slot of this.slots.values()) {
       if (!slot.alive) continue;
-      const t = Math.min(
-        1 - Math.exp(-ns.lerpSpeed * (now - slot.startTime)),
-        1,
+      const { left, right, top, bottom } = this.plateBounds(
+        slot,
+        now,
+        cameraScale,
       );
-      const wx = slot.srcX + (slot.tgtX - slot.srcX) * t;
-      const wy = slot.srcY + (slot.tgtY - slot.srcY) * t;
-      const ws = slot.srcScale + (slot.tgtScale - slot.srcScale) * t;
-      const baseSize = Math.max(1, Math.floor(ws));
-      const nameSize = Math.max(4, Math.floor(baseSize * ns.nameScaleFactor));
-      const nameScale = Math.min(baseSize * 0.25, ns.nameScaleCap);
-      let nameWorldScale = (nameSize * nameScale) / this.fontSize;
-      let lineH = this.fontBase * nameWorldScale;
-      const screenSize = lineH * cameraScale;
-      // The shaders enlarge targeted nameplates to the cull threshold so they
-      // stay visible at any zoom. Apply the same boost to the hit-test bounds.
-      if (slot.target && screenSize < ns.cullThreshold) {
-        const boost = ns.cullThreshold / screenSize;
-        nameWorldScale *= boost;
-        lineH = this.fontBase * nameWorldScale;
-      }
-
-      const halfW = slot.nameHalfWidth * nameWorldScale;
-      let left = wx - halfW;
-      let right = wx + halfW;
-      if (slot.flagLayerIdx >= 0) left -= lineH * 1.2 * FLAG_ASPECT;
-
-      // Name line (flag is slightly taller); emoji/status rows sit above it.
-      let top = wy - lineH * 0.6;
-      const hasStatus =
-        slot.crown ||
-        slot.traitor ||
-        slot.disconnected ||
-        slot.alliance ||
-        slot.allianceReq ||
-        slot.target ||
-        slot.embargo ||
-        slot.nukeActive ||
-        slot.inDoomsdayClock ||
-        slot.doomsdayClockDraining ||
-        slot.doomsdayClockDecaying;
-      if (slot.emojiAtlasIdx >= 0) {
-        top = wy - lineH * ns.emojiRowOffset;
-      } else if (hasStatus) {
-        top = wy - lineH * ns.statusRowOffset;
-      }
-      if (slot.static.verified === true) {
-        right += lineH * 0.51;
-        top = Math.min(top, wy - lineH * 0.775);
-      }
-      const bottom = wy + lineH * (1.1 + 0.5 * ns.troopSizeMultiplier);
-
       if (mx >= left && mx <= right && my >= top && my <= bottom) {
         return slot.static.smallID;
       }

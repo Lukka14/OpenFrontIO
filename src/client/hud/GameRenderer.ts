@@ -173,6 +173,7 @@ export function createRenderer(
     bountyPanel.eventBus = eventBus;
     bountyPanel.game = game;
     bountyPanel.transform = transformHandler;
+    bountyPanel.view = view;
   } else {
     console.error("bounty panel not found");
   }
