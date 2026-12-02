@@ -15,6 +15,9 @@ services:
       dockerfile: deploy/Dockerfile
     image: openfront-selfhost:latest
     restart: unless-stopped
+    # Same uid/gid as the owner of ~/openfront, so the container can read
+    # local-auth.env and write auth-data/. deploy.sh sets these.
+    user: "${OPENFRONT_UID:-1000}:${OPENFRONT_GID:-1000}"
     env_file: ../../openfront.env
     environment:
       GIT_COMMIT: ${GIT_COMMIT:-DEV}

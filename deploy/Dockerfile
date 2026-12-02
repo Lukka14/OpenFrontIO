@@ -32,11 +32,12 @@ ENV GAME_ENV=dev \
     TURNSTILE_SITE_KEY=1x00000000000000000000AA \
     PATH=/app/node_modules/.bin:$PATH
 
-# Run as the unprivileged `node` user. Code stays root-owned and read-only;
-# only Vite's cache dirs and the login service's data dir are writable.
-RUN chown node:node /app \
- && mkdir -p node_modules/.vite node_modules/.vite-temp local-auth/data \
- && chown node:node node_modules/.vite node_modules/.vite-temp local-auth/data
+# Runs unprivileged: as `node` by default, or as the uid that owns the
+# server's data files (docker-compose.yml sets `user:`). Code stays root-owned
+# and read-only; only Vite's cache dirs are writable by any user.
+RUN mkdir -p node_modules/.vite node_modules/.vite-temp local-auth/data \
+ && chmod 1777 /app node_modules/.vite node_modules/.vite-temp
+ENV HOME=/tmp
 
 EXPOSE 9000
 USER node
