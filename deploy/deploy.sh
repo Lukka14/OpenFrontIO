@@ -34,7 +34,6 @@ if [ ! -f "$ROOT/openfront.env" ]; then
 fi
 
 echo "==> Building and starting"
-GIT_COMMIT="$(git rev-parse --short HEAD)" \
 OPENFRONT_UID="$(id -u)" OPENFRONT_GID="$(id -g)" \
   docker compose -f deploy/docker-compose.yml up -d --build --remove-orphans
 

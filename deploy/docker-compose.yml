@@ -18,9 +18,10 @@ services:
     # Same uid/gid as the owner of ~/openfront, so the container can read
     # local-auth.env and write auth-data/. deploy.sh sets these.
     user: "${OPENFRONT_UID:-1000}:${OPENFRONT_GID:-1000}"
+    # GIT_COMMIT stays "DEV" (Dockerfile): the dev client hardcodes that
+    # version, and a server reporting anything else makes every page reload
+    # with "a new version is available".
     env_file: ../../openfront.env
-    environment:
-      GIT_COMMIT: ${GIT_COMMIT:-DEV}
     volumes:
       - ../../auth-data:/app/local-auth/data
       - ../../local-auth.env:/app/local-auth/.env:ro
