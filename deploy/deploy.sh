@@ -16,6 +16,11 @@ git fetch --quiet origin "$BRANCH"
 git reset --quiet --hard "origin/$BRANCH"
 echo "    now at $(git log -1 --format='%h %s')"
 
+# The reset may have changed this very script: carry on with the new copy.
+if [ -z "${DEPLOY_REEXEC:-}" ]; then
+  DEPLOY_REEXEC=1 exec sh "$APP/deploy/deploy.sh" "$@"
+fi
+
 # Files that live outside git. Create safe defaults if missing.
 mkdir -p "$ROOT/auth-data"
 [ -f "$ROOT/local-auth.env" ] || cp local-auth/example.env "$ROOT/local-auth.env"
