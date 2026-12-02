@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1364 259" role="img" aria-label="OpenPlus">
+  <!-- OpenPlus wordmark: a "+" badge and the name. Original artwork for this
+       self-hosted fork, same 1364x259 frame as the logo slot in the menus. -->
+  <defs>
+    <linearGradient id="op-blue" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7dd3fc"/>
+      <stop offset="1" stop-color="#2563eb"/>
+    </linearGradient>
+    <linearGradient id="op-tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1e293b"/>
+      <stop offset="1" stop-color="#0b1220"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="247" height="247" rx="52" fill="url(#op-tile)" stroke="url(#op-blue)" stroke-width="12"/>
+  <path fill="url(#op-blue)" d="M101 50h57v51h51v57h-51v51h-57v-51H50v-57h51z"/>
+  <text x="300" y="207" font-family="'Arial Black','Segoe UI Black','Helvetica Neue',Arial,sans-serif" font-weight="900" font-size="212" textLength="1052" lengthAdjust="spacingAndGlyphs"><tspan fill="#ffffff">OPEN</tspan><tspan fill="url(#op-blue)">PLUS</tspan></text>
+</svg>

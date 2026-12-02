@@ -903,7 +903,7 @@
     "preset_colorblind_desc": "Boje teritorije i granica prilagođene slepima za boje",
     "preset_custom": "Prilagođeno",
     "preset_default": "Podrazumevano",
-    "preset_default_desc": "Standardni OpenFront izgled",
+    "preset_default_desc": "Standardni OpenPlus izgled",
     "preset_delete_confirm": "Izbrisati podešavanje \"{name}\"?",
     "preset_evans_pick": "Evan-ov izbor",
     "preset_evans_pick_desc": "Podešavanja sa kojim Evan igra",
@@ -1021,7 +1021,7 @@
     "radial_title": "Kružni izbornik",
     "table_action": "Efekat",
     "table_key": "Taster",
-    "troubleshooting_desc": "Ako imate problema sa performansama, padovima ili drugim problemima tokom igranja OpenFront-a, posetite našu stranicu za otklanjanje problema za pomoć:",
+    "troubleshooting_desc": "Ako imate problema sa performansama, padovima ili drugim problemima tokom igranja OpenPlus-a, posetite našu stranicu za otklanjanje problema za pomoć:",
     "ui_attack_ratio": "Razmjer napada - Količina vojnika koja će biti upotrebljena u napadu. Možeš prilagoditi razmjer pomoću klizača. Ukoliko imaš više napadača nego protivnik branilaca, gubićeš manje vojnika u napadu. Ukoliko imaš manje napadača, trpiti ćeš više štete. Učinak ne raste dalje od razmjera 2:1.",
     "ui_control": "Konzola",
     "ui_control_desc": "Konzola sadrži sljedeće elemente:",
@@ -1214,7 +1214,7 @@
     "solo": "Samostalno",
     "store": "Prodavnica",
     "terms_of_service": "Uslovi korišćenja",
-    "title": "OpenFront (ALFA)",
+    "title": "OpenPlus",
     "troubleshooting": "Otklanjanje problema",
     "tutorial": "Tutorijal",
     "user_avatar_alt": "{username} avatar",
@@ -1445,7 +1445,7 @@
   },
   "news_box": {
     "dismiss": "Odbaci",
-    "firefox_warning": "OpenFront.io ne radi dobro na pregledačima [zasnovanim na Firefox-u.](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) Preporučujemo da koristite pregledač [zasnovan na Chromium-u](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) za najbolje performanse.",
+    "firefox_warning": "OpenPlus ne radi dobro na pregledačima [zasnovanim na Firefox-u.](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) Preporučujemo da koristite pregledač [zasnovan na Chromium-u](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) za najbolje performanse.",
     "go_to_item": "Idi na stavku {num}",
     "news": "VESTI",
     "tournament": "TURNIR",
@@ -1910,7 +1910,7 @@
     "browser": "Pregledač",
     "canvas_2d_no_gpu": "Platno 2D (bez GPU)",
     "charging": "Punjenje",
-    "chromium_tip": "OpenFront najbolje radi na pregledačima zasnovanim na Chromium-u.",
+    "chromium_tip": "OpenPlus najbolje radi na pregledačima zasnovanim na Chromium-u.",
     "copied_to_clipboard": "Informacije su kopirane u međuspremnik! Slobodno ih podeli na našem Discord serveru ako ti je potrebna pomoć.",
     "device_pixel_ratio": "Odnos piksela uređaja",
     "environment": "Okruženje",
@@ -2002,7 +2002,7 @@
   },
   "update_available": {
     "desktop": "Dostupna je nova verzija OpenFront-a. Preuzeće se u pozadini; osvežite stranicu putem trake za ažuriranje kada bude spremna.",
-    "message": "Dostupna je nova verzija OpenFront-a. Stranica će se sada osvežiti radi ažuriranja."
+    "message": "Dostupna je nova verzija OpenPlus-a. Stranica će se sada osvežiti radi ažuriranja."
   },
   "user_setting": {
     "alert_frame_desc": "Uključi/isključi okvir za upozorenja. Kada je omogućen, okvir će se prikazati kada vas neko izda ili napadne preko kopna.",

@@ -477,7 +477,7 @@
   "common": {
     "available": "K dispozici",
     "back": "Zpět",
-    "backend_unreachable": "K serverům OpenFront se nelze připojit. Zkontrolujte své připojení a zkuste to znovu.",
+    "backend_unreachable": "K serverům OpenPlus se nelze připojit. Zkontrolujte své připojení a zkuste to znovu.",
     "cancel": "Zrušit",
     "cap_label": "Limit",
     "cap_tooltip": "Zbývající kapacita příjemce",
@@ -972,7 +972,7 @@
     "preset_colorblind_desc": "Barvy území a hranic vhodné pro barvoslepé",
     "preset_custom": "Vlastní",
     "preset_default": "Výchozí",
-    "preset_default_desc": "Standardní vzhled OpenFront",
+    "preset_default_desc": "Standardní vzhled OpenPlus",
     "preset_delete_confirm": "Odstranit předvolbu \"{name}\"?",
     "preset_evans_pick": "Evanova volba",
     "preset_evans_pick_desc": "Nastavení, se kterým Evan skutečně hraje",
@@ -1091,7 +1091,7 @@
     "radial_title": "Kruhová nabídka",
     "table_action": "Akce",
     "table_key": "Klávesa",
-    "troubleshooting_desc": "Pokud při hraní OpenFront narazíte na problémy s výkonem, pády nebo jiné potíže, navštivte prosím naši stránku řešení potíží, která vám pomůže s diagnostikou a opravou běžných problémů:",
+    "troubleshooting_desc": "Pokud při hraní OpenPlus narazíte na problémy s výkonem, pády nebo jiné potíže, navštivte prosím naši stránku řešení potíží, která vám pomůže s diagnostikou a opravou běžných problémů:",
     "ui_attack_ratio": "Poměr útoku – množství jednotek použitých při útoku. Poměr útoku můžete upravit posuvníkem. Pokud máte více útočících jednotek než obránce, ztratíte při útoku méně jednotek. Pokud jich máte méně, vaše útočící jednotky utrpí větší poškození. Účinek nepřesahuje poměr 2:1.",
     "ui_control": "Ovládací panel",
     "ui_control_desc": "Ovládací panel obsahuje následující prvky:",
@@ -1285,7 +1285,7 @@
     "solo": "Sólo",
     "store": "Obchod",
     "terms_of_service": "Podmínky používání",
-    "title": "OpenFront (ALPHA)",
+    "title": "OpenPlus",
     "troubleshooting": "Řešení problémů",
     "tutorial": "Tutoriál",
     "user_avatar_alt": "Profilový obrázek uživatele {username}",
@@ -1488,7 +1488,7 @@
     "ranked_pairing_note": "V týmových režimech jsou členové klanu a přátelé ve frontě pokud možno zařazeni do stejného týmu. Přednost mají přátelé, poté členové klanu. Pokud jsou vaše hodnocení příliš rozdílná, budete zařazeni odděleně, aby hry zůstaly férové.",
     "ranked_title": "Hodnocené",
     "retry_lobbies": "Zkusit znovu",
-    "servers_unreachable": "K serverům OpenFront se nelze připojit",
+    "servers_unreachable": "K serverům OpenPlus se nelze připojit",
     "teams_count": "Počet týmů: {teamCount}",
     "teams_of": "Týmy: {teamCount}, hráčů v týmu: {playersPerTeam}",
     "teams_title": "Týmy"
@@ -1522,7 +1522,7 @@
   },
   "news_box": {
     "dismiss": "Zavřít",
-    "firefox_warning": "OpenFront.io běží nejlépe v [prohlížečích založených na Chromiu](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium). Výkon může být horší v [prohlížečích založených na Firefoxu](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox).",
+    "firefox_warning": "OpenPlus běží nejlépe v [prohlížečích založených na Chromiu](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium). Výkon může být horší v [prohlížečích založených na Firefoxu](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox).",
     "go_to_item": "Přejít na položku {num}",
     "news": "NOVINKY",
     "tournament": "TURNAJ",
@@ -2017,7 +2017,7 @@
     "browser": "Prohlížeč",
     "canvas_2d_no_gpu": "Canvas 2D (bez GPU)",
     "charging": "Nabíjení",
-    "chromium_tip": "OpenFront běží nejlépe v prohlížečích založených na Chromiu.",
+    "chromium_tip": "OpenPlus běží nejlépe v prohlížečích založených na Chromiu.",
     "copied_to_clipboard": "Informace byly zkopírovány do schránky. Neváhejte nás kontaktovat na Discordu, pokud potřebujete pomoct.",
     "device_pixel_ratio": "Poměr pixelů zařízení",
     "environment": "Prostředí",
@@ -2109,7 +2109,7 @@
   },
   "update_available": {
     "desktop": "Je k dispozici nová verze OpenFront. Stáhne se na pozadí; jakmile bude připravena, načtěte hru znovu pomocí lišty aktualizace.",
-    "message": "Je k dispozici nová verze OpenFront. Stránka se nyní obnoví a aktualizuje."
+    "message": "Je k dispozici nová verze OpenPlus. Stránka se nyní obnoví a aktualizuje."
   },
   "user_setting": {
     "alert_frame_desc": "Zapne/vypne rámeček s upozorněním. Pokud je povolený, zobrazí se při zradě nebo útoku přes pevninu.",

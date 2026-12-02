@@ -477,7 +477,7 @@
   "common": {
     "available": "可用的",
     "back": "後退",
-    "backend_unreachable": "無法連線至 OpenFront 伺服器。請檢查您得網路連線並重試。",
+    "backend_unreachable": "無法連線至 OpenPlus 伺服器。請檢查您得網路連線並重試。",
     "cancel": "取消",
     "cap_label": "帽子",
     "cap_tooltip": "接收方剩餘容量",
@@ -972,7 +972,7 @@
     "preset_colorblind_desc": "色盲友善的領土和邊界顏色",
     "preset_custom": "自訂",
     "preset_default": "預設",
-    "preset_default_desc": "標準 OpenFront 外觀",
+    "preset_default_desc": "標準 OpenPlus 外觀",
     "preset_delete_confirm": "刪除設定檔 \"{name}\"？",
     "preset_evans_pick": "Evan 的精選設定",
     "preset_evans_pick_desc": "Evan 實際會遊玩的設定檔",
@@ -1091,7 +1091,7 @@
     "radial_title": "環形選單",
     "table_action": "操作",
     "table_key": "鍵",
-    "troubleshooting_desc": "如果您在玩 OpenFront 時遇到效能問題、當機或其他問題，請造訪我們的故障排除頁面，以取得診斷和修復常見問題的協助：",
+    "troubleshooting_desc": "如果您在玩 OpenPlus 時遇到效能問題、當機或其他問題，請造訪我們的故障排除頁面，以取得診斷和修復常見問題的協助：",
     "ui_attack_ratio": "攻擊比例 - 攻擊時使用的軍隊數量。您可以使用控制條調整攻擊比例。攻擊軍隊數量超過防禦軍隊數量，則攻擊時損失的軍隊較少；防禦軍隊數超過攻擊軍隊數量，，則攻擊時損失的軍隊較多。此比例效果不會超過 2:1。",
     "ui_control": "控制面板",
     "ui_control_desc": "控制面板包括如下內容：",
@@ -1285,7 +1285,7 @@
     "solo": "單人模式",
     "store": "商店",
     "terms_of_service": "服務條款",
-    "title": "OpenFront (ALPHA)",
+    "title": "OpenPlus",
     "troubleshooting": "故障排除",
     "tutorial": "教學",
     "user_avatar_alt": "{username} 的頭像",
@@ -1488,7 +1488,7 @@
     "ranked_pairing_note": "在團隊模式中，匹配隊伍中您的公會成員和朋友會盡可能地被分配在同一隊。朋友優先，接著才是公會成員。如果您的評分差距太大，您則會被匹配到其他隊局中，以保持遊戲公平。",
     "ranked_title": "排位賽",
     "retry_lobbies": "重試",
-    "servers_unreachable": "無法連線至 OpenFront 伺服器",
+    "servers_unreachable": "無法連線至 OpenPlus 伺服器",
     "teams_count": "{teamCount} 支隊伍",
     "teams_of": "{teamCount} 支隊伍，每隊 {playersPerTeam} 人",
     "teams_title": "隊伍"
@@ -1522,7 +1522,7 @@
   },
   "news_box": {
     "dismiss": "忽略",
-    "firefox_warning": "Openfront.io 在 [基於 Firefox 的瀏覽器](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) 上表現不佳。我們推薦你使用 [基於 Chromium 的瀏覽器](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) 來獲得最佳效能體驗。",
+    "firefox_warning": "OpenPlus.io 在 [基於 Firefox 的瀏覽器](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox) 上表現不佳。我們推薦你使用 [基於 Chromium 的瀏覽器](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) 來獲得最佳效能體驗。",
     "go_to_item": "跳轉到第 {num} 項",
     "news": "新聞",
     "tournament": "錦標賽",
@@ -2017,7 +2017,7 @@
     "browser": "瀏覽器",
     "canvas_2d_no_gpu": "Canvas 2D（無 GPU）",
     "charging": "充電中",
-    "chromium_tip": "OpenFront 在基於 Chromium 的瀏覽器上運作效果最佳。",
+    "chromium_tip": "OpenPlus 在基於 Chromium 的瀏覽器上運作效果最佳。",
     "copied_to_clipboard": "訊息已複製到剪貼簿！如果您需要協助，歡迎在我們的 Discord 伺服器上分享。",
     "device_pixel_ratio": "裝置像素比",
     "environment": "環境",
@@ -2109,7 +2109,7 @@
   },
   "update_available": {
     "desktop": "新的 OpenFront 版本已可用。該版本將會在背景程序中下載；當準備就緒後可從更新列重新載入。",
-    "message": "新的 OpenFront 版本已可用。網頁將會立即刷新以更新。"
+    "message": "新的 OpenPlus 版本已可用。網頁將會立即刷新以更新。"
   },
   "user_setting": {
     "alert_frame_desc": "切換警示框顯示。當啟用，當您被背叛或被路上攻擊時警示框將會顯示。",

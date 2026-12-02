@@ -903,7 +903,7 @@
     "preset_colorblind_desc": "Színtévesztő-barát terület- és határszínek",
     "preset_custom": "Egyedi",
     "preset_default": "Alapértelmezett",
-    "preset_default_desc": "A szokásos OpenFront-megjelenés",
+    "preset_default_desc": "A szokásos OpenPlus-megjelenés",
     "preset_delete_confirm": "Törli a(z) \"{name}\" előbeállítást?",
     "preset_evans_pick": "Evan választása",
     "preset_evans_pick_desc": "Azok a beállítások, amelyekkel Evan ténylegesen játszik",
@@ -1214,7 +1214,7 @@
     "solo": "Egyéni",
     "store": "Bolt",
     "terms_of_service": "Felhasználási feltételek",
-    "title": "OpenFront (ALPHA)",
+    "title": "OpenPlus",
     "troubleshooting": "Hibaelhárítás",
     "tutorial": "Ismertető",
     "user_avatar_alt": "{username} profilképe",
@@ -1445,7 +1445,7 @@
   },
   "news_box": {
     "dismiss": "Elvetés",
-    "firefox_warning": "Az OpenFront.io nem működik jól [Firefox-alapú böngészőkkel](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). A legjobb teljesítmény érdekében [Chromium-alapú böngésző](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) használatát javasoljuk.",
+    "firefox_warning": "Az OpenPlus nem működik jól [Firefox-alapú böngészőkkel](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). A legjobb teljesítmény érdekében [Chromium-alapú böngésző](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) használatát javasoljuk.",
     "go_to_item": "Ugrás a(z) {num} elemre",
     "news": "HÍREK",
     "tournament": "BAJNOKSÁG",
@@ -1910,7 +1910,7 @@
     "browser": "Böngésző",
     "canvas_2d_no_gpu": "Canvas 2D (GPU nélkül)",
     "charging": "Töltés",
-    "chromium_tip": "Az OpenFront Chromium alapú böngészőkön fut a legjobban.",
+    "chromium_tip": "Az OpenPlus Chromium alapú böngészőkön fut a legjobban.",
     "copied_to_clipboard": "Információ másolva a vágólapra! Nyugodtan oszd meg Discordon, ha segítségre van szükséged.",
     "device_pixel_ratio": "Eszköz pixelaránya",
     "environment": "Környezet",
@@ -2002,7 +2002,7 @@
   },
   "update_available": {
     "desktop": "Elérhető az OpenFront új verziója. A letöltés a háttérben zajlik; ha elkészült, frissítsd az oldalt a frissítési sáv segítségével.",
-    "message": "Elérhető az OpenFront új verziója. Az oldal a frissítés érdekében most újratöltődik."
+    "message": "Elérhető az OpenPlus új verziója. Az oldal a frissítés érdekében most újratöltődik."
   },
   "user_setting": {
     "alert_frame_desc": "Kapcsolja be a riasztási keretet. Ha engedélyezve van, a keret akkor jelenik meg, ha elárulnak vagy megtámadnak a szárazföldön.",

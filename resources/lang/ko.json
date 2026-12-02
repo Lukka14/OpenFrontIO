@@ -489,7 +489,7 @@
   "common": {
     "available": "사용 가능",
     "back": "뒤로가기",
-    "backend_unreachable": "OpenFront 서버에 연결할 수 없습니다. 네트워크 연결을 확인하고 다시 시도하세요.",
+    "backend_unreachable": "OpenPlus 서버에 연결할 수 없습니다. 네트워크 연결을 확인하고 다시 시도하세요.",
     "cancel": "취소",
     "cap_label": "제한",
     "cap_tooltip": "수령자 잔여 수용량",
@@ -1009,7 +1009,7 @@
     "preset_colorblind_desc": "색약자를 고려한 영토 및 국경 색상입니다",
     "preset_custom": "사용자 지정",
     "preset_default": "기본값",
-    "preset_default_desc": "표준 OpenFront 스타일입니다",
+    "preset_default_desc": "표준 OpenPlus 스타일입니다",
     "preset_delete_confirm": "\"{name}\" 프리셋을 삭제하시겠습니까?",
     "preset_evans_pick": "Evan의 추천",
     "preset_evans_pick_desc": "개발자 Evan이 실제로 플레이할 때 사용하는 설정입니다",
@@ -1338,7 +1338,7 @@
     "solo": "혼자 하기",
     "store": "상점",
     "terms_of_service": "서비스 이용 약관",
-    "title": "오픈 프론트 (시험판)",
+    "title": "OpenPlus",
     "troubleshooting": "문제 해결하기",
     "tutorial": "튜토리얼",
     "user_avatar_alt": "{username}의 프사",
@@ -1549,7 +1549,7 @@
     "ranked_pairing_note": "팀 모드에서는 가능한 경우 대기열에 있는 클랜원과 친구가 같은 팀에 배치됩니다. 친구가 먼저 매칭된 후 클랜원이 매칭됩니다. 공정한 게임을 유지하기 위해 등급 차이가 너무 큰 경우 따로 매칭됩니다.",
     "ranked_title": "랭크전",
     "retry_lobbies": "다시 시도",
-    "servers_unreachable": "OpenFront 서버에 연결할 수 없습니다",
+    "servers_unreachable": "OpenPlus 서버에 연결할 수 없습니다",
     "teams_count": "{teamCount} 팀",
     "teams_of": "{playersPerTeam}인 {teamCount}개 팀",
     "teams_title": "팀전",
@@ -1584,7 +1584,7 @@
   },
   "news_box": {
     "dismiss": "닫기",
-    "firefox_warning": "OpenFront.io는 [Firefox 기반 브라우저](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox)에서 원활하게 작동하지 않습니다. 최상의 성능을 위해 [Chromium 기반 브라우저](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium)를 사용하는 것을 권장합니다.",
+    "firefox_warning": "OpenPlus는 [Firefox 기반 브라우저](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox)에서 원활하게 작동하지 않습니다. 최상의 성능을 위해 [Chromium 기반 브라우저](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium)를 사용하는 것을 권장합니다.",
     "go_to_item": "{num}번 항목으로 이동",
     "news": "뉴스",
     "tournament": "토너먼트",
@@ -1862,10 +1862,10 @@
     "processing_fetching": "게임 기록 가져오는 중",
     "processing_simulating": "게임 재생 중: {percent}%",
     "timeline": "리플레이 타임라인",
-    "unavailable_desync": "현재 버전의 OpenFront에서는 이 게임이 올바르게 재생되지 않습니다.",
+    "unavailable_desync": "현재 버전의 OpenPlus에서는 이 게임이 올바르게 재생되지 않습니다.",
     "unavailable_failed": "게임 처리에 실패했습니다.",
     "unavailable_not_found": "이 게임을 찾을 수 없습니다.",
-    "unavailable_other_build": "다른 버전의 OpenFront에서 플레이한 게임입니다.",
+    "unavailable_other_build": "다른 버전의 OpenPlus에서 플레이한 게임입니다.",
     "unavailable_unreachable": "게임을 다운로드할 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.",
     "watch_classic": "대신 이전 버전의 리플레이 시청"
   },
@@ -2200,7 +2200,7 @@
   },
   "update_available": {
     "desktop": "OpenFront의 새로운 버전을 이용할 수 있습니다. 백그라운드에서 다운로드되며, 준비가 완료되면 업데이트 표시줄에서 새로고침하세요.",
-    "message": "OpenFront의 새로운 버전을 이용할 수 있습니다. 업데이트를 위해 페이지를 새로고침합니다."
+    "message": "OpenPlus의 새로운 버전을 이용할 수 있습니다. 업데이트를 위해 페이지를 새로고침합니다."
   },
   "user_setting": {
     "alert_frame_desc": "경고창을 켜고 끕니다. 활성화하면 배신을 당하거나 지상으로 공격받을 때 경고창이 표시됩니다.",

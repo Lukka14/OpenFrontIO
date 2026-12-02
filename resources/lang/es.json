@@ -477,7 +477,7 @@
   "common": {
     "available": "Disponible",
     "back": "Volver",
-    "backend_unreachable": "No se puede conectar con los servidores de OpenFront. Comprueba tu conexión e inténtalo de nuevo.",
+    "backend_unreachable": "No se puede conectar con los servidores de OpenPlus. Comprueba tu conexión e inténtalo de nuevo.",
     "cancel": "Cancelar",
     "cap_label": "Límite",
     "cap_tooltip": "Capacidad restante del jugador",
@@ -972,7 +972,7 @@
     "preset_colorblind_desc": "Colores de territorios y fronteras aptos para daltónicos",
     "preset_custom": "Personalizado",
     "preset_default": "Predeterminado",
-    "preset_default_desc": "La apariencia estándar de OpenFront",
+    "preset_default_desc": "La apariencia estándar de OpenPlus",
     "preset_delete_confirm": "¿Eliminar preset \"{name}\"?",
     "preset_evans_pick": "Elección de Evan",
     "preset_evans_pick_desc": "La configuración con que actualmente juega Evan",
@@ -1091,7 +1091,7 @@
     "radial_title": "Menú radial",
     "table_action": "Acción",
     "table_key": "Tecla",
-    "troubleshooting_desc": "Si experimentas problemas de rendimiento, cierres inesperados u otros problemas mientras juegas OpenFront, visita nuestra página de solución de problemas para obtener ayuda diagnosticando y corrigiendo problemas comunes:",
+    "troubleshooting_desc": "Si experimentas problemas de rendimiento, cierres inesperados u otros problemas mientras juegas OpenPlus, visita nuestra página de solución de problemas para obtener ayuda diagnosticando y corrigiendo problemas comunes:",
     "ui_attack_ratio": "Tasa de ataque - Ratio de ataque - La cantidad de tropas que se usarán cuando ataques. Puedes ajustar la cantidad usando la barra deslizante. Enviar más tropas atacantes que defensoras hará que pierdas menos tropas en el ataque, mientras que enviar menos aumentará el daño infligido a tus tropas atacantes. Este efecto no supera una proporción de 2:1.",
     "ui_control": "Panel de control",
     "ui_control_desc": "El panel de control contiene los siguientes elementos:",
@@ -1285,7 +1285,7 @@
     "solo": "Solo",
     "store": "Tienda",
     "terms_of_service": "Términos de servicio",
-    "title": "OpenFront (ALPHA)",
+    "title": "OpenPlus",
     "troubleshooting": "Solución de problemas",
     "tutorial": "Tutorial",
     "user_avatar_alt": "Foto de perfil de {username}",
@@ -1488,7 +1488,7 @@
     "ranked_pairing_note": "En los modos de equipo, los compañeros de clan y los amigos en la cola se colocan en el mismo equipo cuando es posible. Los amigos se emparejan primero, y después los compañeros de clan. Si las clasificaciones están demasiado separadas, se te emparejará por separado para mantener las partidas equilibradas.",
     "ranked_title": "Clasificatorio",
     "retry_lobbies": "Reintentar",
-    "servers_unreachable": "No se puede conectar con los servidores de OpenFront",
+    "servers_unreachable": "No se puede conectar con los servidores de OpenPlus",
     "teams_count": "{teamCount} equipos",
     "teams_of": "{teamCount} equipos de {playersPerTeam}",
     "teams_title": "Equipos"
@@ -1522,7 +1522,7 @@
   },
   "news_box": {
     "dismiss": "Descartar",
-    "firefox_warning": "OpenFront.io no funciona bien con [Firefox-based browsers](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Te recomendamos usar un [navegador basado en Chromium](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) para un mejor rendimiento.",
+    "firefox_warning": "OpenPlus no funciona bien con [Firefox-based browsers](https://simple.wikipedia.org/wiki/Web_browsers_based_on_Firefox). Te recomendamos usar un [navegador basado en Chromium](https://en.wikipedia.org/wiki/Chromium_(web_browser)#Browsers_based_on_Chromium) para un mejor rendimiento.",
     "go_to_item": "Ir al elemento {num}",
     "news": "NOTICIAS",
     "tournament": "TORNEO",
@@ -2017,7 +2017,7 @@
     "browser": "Navegador",
     "canvas_2d_no_gpu": "Canvas 2D (sin GPU)",
     "charging": "Cargando",
-    "chromium_tip": "OpenFront funciona mejor en navegadores basados en Chromium.",
+    "chromium_tip": "OpenPlus funciona mejor en navegadores basados en Chromium.",
     "copied_to_clipboard": "¡La información fue copiada al portapapeles! Siéntete libre de compartirla en nuestro Discord si necesitas ayuda.",
     "device_pixel_ratio": "Relación de píxeles del dispositivo",
     "environment": "Entorno",
@@ -2109,7 +2109,7 @@
   },
   "update_available": {
     "desktop": "Una nueva versión de OpenFront está disponible. Se descargará en segundo plano; se volverá a cargar desde la barra de actualizaciones una vez esté lista.",
-    "message": "Hay una nueva versión de OpenFront disponible. La página se actualizará ahora."
+    "message": "Hay una nueva versión de OpenPlus disponible. La página se actualizará ahora."
   },
   "user_setting": {
     "alert_frame_desc": "Alterna el marco de alerta. Cuando está activado, el marco se mostrará cuando te traicionen o te ataquen por tierra.",
