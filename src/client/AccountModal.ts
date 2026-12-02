@@ -111,6 +111,11 @@ function loadPrestigeFlow(): Promise<unknown> {
 // flourishes.
 let accountOpenings = 0;
 
+// Self-hosted (OpenPlus): Discord is the only sign-in. The local login
+// service (local-auth/server.ts) implements no Google, Apple, Steam or email
+// login, so their buttons and the "link another account" rows are hidden.
+const DISCORD_ONLY = true;
+
 @customElement("account-modal")
 export class AccountModal extends BaseModal {
   protected routerName = "account";
@@ -1010,6 +1015,7 @@ export class AccountModal extends BaseModal {
   // Show the Google link state: a confirmation line when a Google account is
   // already linked, otherwise the button to link one.
   private renderGoogleLink(): TemplateResult {
+    if (DISCORD_ONLY) return html``;
     const google = this.userMeResponse?.user?.google;
     if (google) {
       const label = google.email
@@ -1048,6 +1054,7 @@ export class AccountModal extends BaseModal {
   // Apple link state: a confirmation line when Apple is linked, otherwise the
   // button to link it, on the website only (see appleServicesId).
   private renderAppleLink(): TemplateResult {
+    if (DISCORD_ONLY) return html``;
     if (this.userMeResponse?.user?.apple) {
       return html`
         <div class="flex items-center gap-2 text-white/70 text-sm">
@@ -1072,7 +1079,7 @@ export class AccountModal extends BaseModal {
   // Not shown inside the desktop shell: a shell player already holds this
   // identity through the native Steam ticket.
   private renderSteamLink(): TemplateResult {
-    if (isSteamShell()) return html``;
+    if (DISCORD_ONLY || isSteamShell()) return html``;
     const steam = this.userMeResponse?.user?.steam;
     if (steam) {
       // The attached account is NAMED, not merely reported as linked: a wrong
@@ -1273,68 +1280,78 @@ export class AccountModal extends BaseModal {
               >
             </button>
 
-            <!-- Google Login Button (Google brand guidelines: white surface,
-                 dark text, the multicolor "G" mark) -->
-            <button
-              @click="${this.handleGoogleLogin}"
-              class="w-full px-6 py-4 text-[#1f1f1f] bg-white hover:bg-[#f7f8f8] border border-[#dadce0] rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4285F4] transition-colors duration-200 flex items-center justify-center gap-3 group relative overflow-hidden shadow-lg"
-            >
-              <img
-                src=${assetUrl("images/GoogleLogo.svg")}
-                alt=${translateText("account_modal.google_alt")}
-                class="w-6 h-6 relative z-10"
-              />
-              <span class="font-bold relative z-10 tracking-wide"
-                >${
-                  viaBrowser
-                    ? translateText("account_modal.desktop_login_google")
-                    : translateText("main.login_google")
-                }</span
-              >
-            </button>
-
-            <!-- Sign in with Apple: on the website only (appleServicesId). -->
             ${
-              appleServicesId() === null
+              // Self-hosted: Discord is the only way to sign in (the local
+              // login service implements no other provider).
+              DISCORD_ONLY
                 ? nothing
-                : appleButton(
-                    this.handleAppleLogin,
-                    "main.login_apple",
-                    "large",
-                  )
-            }
+                : html`
+                    <!-- Google Login Button (Google brand guidelines: white surface,
+                 dark text, the multicolor "G" mark) -->
+                    <button
+                      @click="${this.handleGoogleLogin}"
+                      class="w-full px-6 py-4 text-[#1f1f1f] bg-white hover:bg-[#f7f8f8] border border-[#dadce0] rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#4285F4] transition-colors duration-200 flex items-center justify-center gap-3 group relative overflow-hidden shadow-lg"
+                    >
+                      <img
+                        src=${assetUrl("images/GoogleLogo.svg")}
+                        alt=${translateText("account_modal.google_alt")}
+                        class="w-6 h-6 relative z-10"
+                      />
+                      <span class="font-bold relative z-10 tracking-wide"
+                        >${
+                          viaBrowser
+                            ? translateText(
+                                "account_modal.desktop_login_google",
+                              )
+                            : translateText("main.login_google")
+                        }</span
+                      >
+                    </button>
 
-            <!-- Sign in through Steam. Hidden inside the desktop shell: the
+                    <!-- Sign in with Apple: on the website only (appleServicesId). -->
+                    ${
+                      appleServicesId() === null
+                        ? nothing
+                        : appleButton(
+                            this.handleAppleLogin,
+                            "main.login_apple",
+                            "large",
+                          )
+                    }
+
+                    <!-- Sign in through Steam. Hidden inside the desktop shell: the
                  player is already signed in there through the native Steam
                  ticket, so the button would be a no-op that looks like an
                  option. -->
-            ${
-              viaBrowser
-                ? nothing
-                : html`<button
-                    @click="${this.handleSteamLogin}"
-                    class="w-full px-6 py-4 text-white bg-[#1b2838] hover:bg-[#2a475e] border border-[#66c0f4]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#66c0f4] transition-colors duration-200 flex items-center justify-center gap-3 shadow-lg"
-                  >
-                    ${steamGlyph("w-6 h-6 shrink-0")}
-                    <span class="font-bold tracking-wide"
-                      >${translateText("main.login_steam")}</span
-                    >
-                  </button>`
+                    ${
+                      viaBrowser
+                        ? nothing
+                        : html`<button
+                            @click="${this.handleSteamLogin}"
+                            class="w-full px-6 py-4 text-white bg-[#1b2838] hover:bg-[#2a475e] border border-[#66c0f4]/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-[#66c0f4] transition-colors duration-200 flex items-center justify-center gap-3 shadow-lg"
+                          >
+                            ${steamGlyph("w-6 h-6 shrink-0")}
+                            <span class="font-bold tracking-wide"
+                              >${translateText("main.login_steam")}</span
+                            >
+                          </button>`
+                    }
+
+                    <!-- Divider -->
+                    <div class="flex items-center gap-4 py-2">
+                      <div class="h-px bg-white/10 flex-1"></div>
+                      <span
+                        class="text-[10px] uppercase tracking-widest text-white/30 font-bold"
+                      >
+                        ${translateText("account_modal.or")}
+                      </span>
+                      <div class="h-px bg-white/10 flex-1"></div>
+                    </div>
+
+                    <!-- Email Recovery -->
+                    <div class="space-y-3">${this.renderEmailField()}</div>
+                  `
             }
-
-            <!-- Divider -->
-            <div class="flex items-center gap-4 py-2">
-              <div class="h-px bg-white/10 flex-1"></div>
-              <span
-                class="text-[10px] uppercase tracking-widest text-white/30 font-bold"
-              >
-                ${translateText("account_modal.or")}
-              </span>
-              <div class="h-px bg-white/10 flex-1"></div>
-            </div>
-
-            <!-- Email Recovery -->
-            <div class="space-y-3">${this.renderEmailField()}</div>
           </div>
 
           <!-- Not on Steam: the Steam ticket re-creates the session on reload. -->

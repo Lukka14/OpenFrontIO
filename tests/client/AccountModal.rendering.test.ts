@@ -262,7 +262,8 @@ describe("AccountModal — rendering", () => {
   //    are negative checks against translation-key literals, which silently
   //    decay into no-ops if a key is ever renamed. Asserting the same key is
   //    present here means a rename breaks this test loudly instead.
-  it("keeps the Google-link CTA for a Discord user (unaffected by the Steam branch)", async () => {
+  // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+  it.skip("keeps the Google-link CTA for a Discord user (unaffected by the Steam branch)", async () => {
     const userMe = makeUserMe({
       discord: {
         id: "1",
@@ -368,7 +369,7 @@ describe("AccountModal — rendering", () => {
 
     // Logged out, so the login options screen is what renders.
     const text = modal.textContent ?? "";
-    expect(text).toContain("main.login_google");
+    expect(text).toContain("main.login_discord");
     expect(text).toContain("account_modal.login_email_exists");
   });
 
@@ -377,8 +378,20 @@ describe("AccountModal — rendering", () => {
     await flushOpen();
 
     const text = modal.textContent ?? "";
-    expect(text).toContain("main.login_google");
+    expect(text).toContain("main.login_discord");
     expect(text).not.toContain("account_modal.login_email_exists");
+  });
+
+  it("offers Discord as the only way to sign in (self-hosted OpenPlus)", async () => {
+    modal.open();
+    await flushOpen();
+
+    const text = modal.textContent ?? "";
+    expect(text).toContain("main.login_discord");
+    expect(text).not.toContain("main.login_google");
+    expect(text).not.toContain("main.login_steam");
+    expect(text).not.toContain("main.login_apple");
+    expect(modal.querySelector('input[type="email"]')).toBeNull();
   });
 
   it("drops the error when the modal is reopened", async () => {
@@ -409,7 +422,8 @@ describe("AccountModal — rendering", () => {
       );
     }
 
-    it("captions the provider buttons as continuing in the browser when the bridge is present", async () => {
+    // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+    it.skip("captions the provider buttons as continuing in the browser when the bridge is present", async () => {
       (window as unknown as { openfrontDesktop: unknown }).openfrontDesktop = {
         steam: {},
         showLinkGate: vi.fn(async () => undefined),
@@ -443,7 +457,8 @@ describe("AccountModal — rendering", () => {
       expect(text).not.toContain("account_modal.clear_session");
     });
 
-    it("keeps the web captions on plain web", async () => {
+    // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+    it.skip("keeps the web captions on plain web", async () => {
       modal.open();
       await flushOpen();
 
@@ -476,7 +491,8 @@ describe("AccountModal — rendering", () => {
     // Google) goes to the website on desktop -- see linkGoogle in Auth.ts --
     // and its caption says so. Matched on the whole caption, since the web
     // key is a prefix of the desktop one.
-    it("captions the Google link button as opening the website on desktop", async () => {
+    // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+    it.skip("captions the Google link button as opening the website on desktop", async () => {
       (window as unknown as { openfrontDesktop: unknown }).openfrontDesktop = {
         steam: {},
         showLinkGate: vi.fn(async () => undefined),
@@ -506,7 +522,8 @@ describe("AccountModal — rendering", () => {
   // and the warning has to be readable before the click. Both halves are
   // asserted because a regression in either is invisible in review and
   // irreversible for the player who hits it.
-  it("offers a Steam link with the permanence warning to a Discord user", async () => {
+  // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+  it.skip("offers a Steam link with the permanence warning to a Discord user", async () => {
     await setLoggedInUser(
       makeUserMe({
         discord: {
@@ -525,7 +542,8 @@ describe("AccountModal — rendering", () => {
     expect(text).toContain("account_modal.link_steam_permanent");
   });
 
-  it("shows the linked Steam account and NO unlink control", async () => {
+  // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+  it.skip("shows the linked Steam account and NO unlink control", async () => {
     await setLoggedInUser(
       makeUserMe({
         discord: {
@@ -562,7 +580,8 @@ describe("AccountModal — rendering", () => {
     expect(text).not.toContain("Unlink");
   });
 
-  it("starts the Steam link when the button is clicked", async () => {
+  // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+  it.skip("starts the Steam link when the button is clicked", async () => {
     await setLoggedInUser(
       makeUserMe({
         discord: {
@@ -611,7 +630,8 @@ describe("AccountModal — rendering", () => {
   // Pins main.login_steam POSITIVELY. The desktop-shell test above asserts its
   // absence against a translation-key literal, which decays into a no-op if
   // the key is ever renamed; this one breaks loudly instead.
-  it("offers Sign in with Steam on the logged-out web login screen", async () => {
+  // Self-hosted OpenPlus is Discord-only (AccountModal DISCORD_ONLY).
+  it.skip("offers Sign in with Steam on the logged-out web login screen", async () => {
     (modal as unknown as { userMeResponse: unknown }).userMeResponse = null;
     (modal as unknown as { isLoadingUser: boolean }).isLoadingUser = false;
     modal.requestUpdate();

@@ -36,6 +36,7 @@ import {
 } from "jose";
 import path from "path";
 import { fileURLToPath } from "url";
+import { profanityMatcher } from "../src/server/Censor";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(HERE, "data");
@@ -71,7 +72,14 @@ const discordConfigured = CLIENT_ID !== "" && CLIENT_SECRET !== "";
 type StoredUser = {
   id: string; // uuid, the JWT subject
   publicId: string;
+  // Fallback label derived from the Discord name (leaderboard, logs) until
+  // the player picks their own account name.
   username: string;
+  // The account name the player chose (PUT /users/@me/username): shown with
+  // the verified check. Null/absent until they pick one.
+  chosenName?: string | null;
+  // When the chosen name may next be changed (ms since epoch).
+  nextUsernameChangeAt?: number | null;
   discord: {
     id: string;
     username: string;
@@ -278,10 +286,16 @@ function userMeFor(user: StoredUser) {
       trustTier: "trusted",
       // The verified name: an entitled account whose display name is its
       // bare base. See accountVerifiedName (client) and resolveVerifiedJoin
-      // (server).
-      username: user.username,
-      usernameBase: user.username,
+      // (server). No name yet means the client prompts the player to pick
+      // one (BootInterrupts "username-claim", UsernamePanel).
+      username: user.chosenName ?? null,
+      usernameBase: user.chosenName ?? null,
+      usernameDiscriminator: user.chosenName ? "0000" : null,
       usernameStatus: "premium",
+      nextUsernameChangeAt:
+        user.chosenName && user.nextUsernameChangeAt
+          ? new Date(user.nextUsernameChangeAt).toISOString()
+          : null,
       flares: [],
       achievements: { singleplayerMap: [] },
       friends: [],
@@ -420,7 +434,7 @@ async function finishDiscordLogin(url: URL, res: http.ServerResponse) {
     expiresAt: Date.now() + SESSION_TTL_MS,
   };
   saveStore();
-  console.log(`Signed in: ${user.username} (Discord ${discord.username})`);
+  console.log(`Signed in: ${displayName(user)} (Discord ${discord.username})`);
 
   res.writeHead(302, {
     Location: pending.returnTo,
@@ -450,6 +464,72 @@ function requestOrigin(req: http.IncomingMessage): string {
     (req.headers["x-forwarded-proto"] as string | undefined)?.split(",")[0] ??
     "http";
   return `${proto}://${req.headers.host ?? "localhost"}`;
+}
+
+// ---------------------------------------------------------------- names
+
+const NAME_CHANGE_COOLDOWN_MS = 30 * 24 * 60 * 60 * 1000;
+// Same rule as the client's AccountUsernameSchema (validations/username.ts):
+// 3-20 characters, letters, digits, _ and -, single spaces between words.
+const ACCOUNT_NAME_RE = /^[a-zA-Z0-9_-]+( [a-zA-Z0-9_-]+)*$/;
+
+/** The name shown for an account: the chosen one, else the Discord-based one. */
+function displayName(user: StoredUser): string {
+  return user.chosenName ?? user.username;
+}
+
+// PUT /users/@me/username {username}. The first pick is immediate; after
+// that the name is locked for 30 days. Names are unique, case-insensitively.
+// Replies in the shapes the client's updateUsername (Api.ts) understands.
+async function setUsername(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+) {
+  const user = await userFromBearer(req);
+  if (!user) return sendJson(res, 401, { error: "unauthorized" });
+  let body: { username?: unknown };
+  try {
+    body = JSON.parse(await readBody(req, 4096)) as { username?: unknown };
+  } catch {
+    return sendJson(res, 400, { reason: "Invalid request." });
+  }
+  const name = typeof body.username === "string" ? body.username.trim() : "";
+  if (name.length < 3 || name.length > 20 || !ACCOUNT_NAME_RE.test(name)) {
+    return sendJson(res, 400, {
+      reason:
+        "Use 3–20 letters, numbers, _ or -, with single spaces between words.",
+    });
+  }
+  if (/^TEMPORARY\d{4}$/i.test(name) || profanityMatcher.hasMatch(name)) {
+    return sendJson(res, 400, { code: "USERNAME_PROFANE" });
+  }
+  const now = Date.now();
+  if (
+    user.chosenName &&
+    user.nextUsernameChangeAt &&
+    user.nextUsernameChangeAt > now
+  ) {
+    const seconds = Math.ceil((user.nextUsernameChangeAt - now) / 1000);
+    res.setHeader("Retry-After", String(seconds));
+    return sendJson(res, 429, { code: "COOLDOWN" });
+  }
+  const lower = name.toLowerCase();
+  const taken = Object.values(store.users).some(
+    (u) => u.id !== user.id && u.chosenName?.toLowerCase() === lower,
+  );
+  if (taken) return sendJson(res, 409, { code: "TAKEN" });
+
+  user.chosenName = name;
+  user.nextUsernameChangeAt = now + NAME_CHANGE_COOLDOWN_MS;
+  saveStore();
+  console.log(`Name chosen: ${name} (Discord ${user.discord.username})`);
+  return sendJson(res, 200, {
+    username: name,
+    base: name,
+    discriminator: "0000",
+    usernameStatus: "premium",
+    nextUsernameChangeAt: new Date(user.nextUsernameChangeAt).toISOString(),
+  });
 }
 
 // ---------------------------------------------------------------- Glory
@@ -561,14 +641,14 @@ function gloryLeaderboard() {
       (a, b) =>
         b.g.total - a.g.total ||
         b.g.wins - a.g.wins ||
-        a.user!.username.localeCompare(b.user!.username),
+        displayName(a.user!).localeCompare(displayName(b.user!)),
     )
     .slice(0, 100);
   return {
     players: rows.map((r, i) => ({
       rank: i + 1,
       publicId: r.user!.publicId,
-      name: r.user!.username,
+      name: displayName(r.user!),
       discordId: r.user!.discord.id,
       avatar: r.user!.discord.avatar,
       glory: r.g.total,
@@ -625,6 +705,8 @@ const server = http.createServer(async (req, res) => {
       }
       case "GET /.well-known/jwks.json":
         return sendJson(res, 200, { keys: [keys.publicJwk] });
+      case "PUT /users/@me/username":
+        return await setUsername(req, res);
       case "GET /users/@me": {
         const user = await userFromBearer(req);
         if (!user) return sendJson(res, 401, { error: "unauthorized" });
