@@ -87,6 +87,9 @@ import type {
 import { AllianceImpl } from "./AllianceImpl";
 import { AllianceRequestImpl } from "./AllianceRequestImpl";
 import { Bounties } from "./Bounties";
+
+// The invisible owner of falling meteors (OpenPlus world events).
+export const METEOR_OWNER_ID = "meteor00";
 import {
   Alliance,
   AllianceRequest,
@@ -97,6 +100,7 @@ import {
   Player,
   PlayerIdentity,
   Unit,
+  WorldEventKind,
 } from "./Game";
 import { computeGlory, isGloryHuman } from "./Glory";
 import { PlayerImpl } from "./PlayerImpl";
@@ -174,6 +178,11 @@ export class GameImpl implements Game {
   private _mirvsLaunched = 0;
   // OpenPlus bounties (game/Bounties.ts).
   private _bounties = new Bounties();
+  // OpenPlus world events and underdog (execution/WorldEventsExecution.ts).
+  private _goldRushUntil = 0;
+  private _plagueUntil = 0;
+  private _underdog: PlayerID | null = null;
+  private _requestedWorldEvent: WorldEventKind | null = null;
   private shipStaggers = { tradeShip: 0, transportShip: 0 };
   private _nationMirvTargets = new Map<PlayerID, Tick>();
 
@@ -1829,6 +1838,12 @@ export class GameImpl implements Game {
       nationMirvTargets: [...this._nationMirvTargets],
       mirvsLaunched: this._mirvsLaunched,
       bounties: this._bounties.snapshot(),
+      worldEvents: {
+        goldRushUntil: this._goldRushUntil,
+        plagueUntil: this._plagueUntil,
+        underdog: this._underdog,
+        requested: this._requestedWorldEvent,
+      },
       rail: w.versioned(
         RailNetworkSnapshot,
         (this._railNetwork as RailNetworkImpl).snapshot(w),
@@ -1909,6 +1924,10 @@ export class GameImpl implements Game {
     this._nationMirvTargets = new Map(s.nationMirvTargets);
     this._mirvsLaunched = s.mirvsLaunched;
     this._bounties.restore(s.bounties);
+    this._goldRushUntil = s.worldEvents?.goldRushUntil ?? 0;
+    this._plagueUntil = s.worldEvents?.plagueUntil ?? 0;
+    this._underdog = s.worldEvents?.underdog ?? null;
+    this._requestedWorldEvent = s.worldEvents?.requested ?? null;
     (this._railNetwork as RailNetworkImpl).restoreSnapshot(
       readVersioned(RailNetworkSnapshot, s.rail),
       r,
@@ -2013,6 +2032,61 @@ export class GameImpl implements Game {
     }
   }
 
+  // ------------------------------------------------- world events & underdog
+
+  isHumanLike(p: Player): boolean {
+    return (
+      p.type() === PlayerType.Human ||
+      (this._config.gameConfig().testRoom === true &&
+        p.type() === PlayerType.Nation)
+    );
+  }
+
+  goldIncomeMultiplier(): number {
+    return this._ticks < this._goldRushUntil ? 2 : 1;
+  }
+
+  troopGrowthMultiplier(p: Player): number {
+    let m = 1;
+    if (this._ticks < this._plagueUntil) m *= 0.5;
+    if (this._underdog !== null && this._underdog === p.id()) m *= 1.5;
+    return m;
+  }
+
+  setGoldRushUntil(tick: number): void {
+    this._goldRushUntil = tick;
+  }
+
+  setPlagueUntil(tick: number): void {
+    this._plagueUntil = tick;
+  }
+
+  underdog(): PlayerID | null {
+    return this._underdog;
+  }
+
+  setUnderdog(id: PlayerID | null): void {
+    this._underdog = id;
+  }
+
+  requestWorldEvent(kind: WorldEventKind): void {
+    this._requestedWorldEvent = kind;
+  }
+
+  takeRequestedWorldEvent(): WorldEventKind | null {
+    const kind = this._requestedWorldEvent;
+    this._requestedWorldEvent = null;
+    return kind;
+  }
+
+  meteorOwner(): Player {
+    if (this.hasPlayer(METEOR_OWNER_ID)) return this.player(METEOR_OWNER_ID);
+    this.addPlayer(
+      new PlayerInfo("☄️ Meteor", PlayerType.Bot, null, METEOR_OWNER_ID),
+    );
+    return this.player(METEOR_OWNER_ID);
+  }
+
   // ---------------------------------------------------------------- bounties
 
   placeBounty(
@@ -2069,7 +2143,8 @@ export class GameImpl implements Game {
   private payBounty(conqueror: Player, conquered: Player): void {
     const total = this._bounties.takeAll(conquered.id());
     if (total === 0n) return;
-    const claimed = conqueror.type() === PlayerType.Human;
+    // Humans collect; so do the Test Room nations that stand in for them.
+    const claimed = this.isHumanLike(conqueror);
     if (claimed) conqueror.addGold(total);
     this.displayMessage(
       claimed ? "events_display.bounty_claimed" : "events_display.bounty_lost",
@@ -2217,6 +2292,15 @@ export const GameSnapshot = snapshotType({
     // OpenPlus bounties: [target, setter (PlayerID or host key), gold].
     // Optional so snapshots taken before bounties existed still restore.
     bounties: z.array(z.tuple([z.string(), z.string(), z.string()])).optional(),
+    // OpenPlus world events / underdog. Optional for older snapshots.
+    worldEvents: z
+      .object({
+        goldRushUntil: zInt(),
+        plagueUntil: zInt(),
+        underdog: z.string().nullable(),
+        requested: z.enum(["meteors", "gold_rush", "plague"]).nullable(),
+      })
+      .optional(),
     rail: VersionedSchema,
     water: VersionedSchema,
     sharedWaterCache: VersionedSchema,

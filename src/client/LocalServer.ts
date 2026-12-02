@@ -210,6 +210,13 @@ export class LocalServer {
       if (this.lobbyConfig.gameRecord || this.paused) {
         return;
       }
+      // OpenPlus Test Room buttons: only in a Test Room.
+      if (
+        stampedIntent.type === "test_action" &&
+        this.lobbyConfig.gameStartInfo?.config.testRoom !== true
+      ) {
+        return;
+      }
 
       this.intents.push(stampedIntent);
     }

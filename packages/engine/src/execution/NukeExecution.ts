@@ -38,6 +38,14 @@ import type {
 
 const SPRITE_RADIUS = 16;
 
+/** OpenPlus: a meteor is 1.25x the bomb it is built as (an atom bomb). */
+export function meteorMagnitude(m: { inner: number; outer: number }) {
+  return {
+    inner: Math.round(m.inner * 1.25),
+    outer: Math.round(m.outer * 1.25),
+  };
+}
+
 export class NukeExecution implements Execution {
   private active = true;
   private mg: Game;
@@ -53,7 +61,17 @@ export class NukeExecution implements Execution {
     private speed: number = -1,
     private waitTicks = 0,
     private rocketDirectionUp: boolean = true,
+    // OpenPlus world events: a meteor. Falls from `src` with no silo, owned by
+    // the invisible meteor player; 1.25x an atom bomb; SAMs still intercept
+    // it. No alliance breaks, bomb messages or launch stats.
+    private meteor: boolean = false,
   ) {}
+
+  private magnitude() {
+    if (this.nuke === null) throw new Error("Not initialized");
+    const m = this.mg.config().nukeMagnitudes(this.nuke.type());
+    return this.meteor ? meteorMagnitude(m) : m;
+  }
 
   init(mg: Game, ticks: number): void {
     this.mg = mg;
@@ -77,7 +95,7 @@ export class NukeExecution implements Execution {
     if (this.nuke === null) {
       throw new Error("Not initialized");
     }
-    const magnitude = this.mg.config().nukeMagnitudes(this.nuke.type());
+    const magnitude = this.magnitude();
     const rand = new PseudoRandom(this.mg.ticks());
     const inner2 = magnitude.inner * magnitude.inner;
     const outer2 = magnitude.outer * magnitude.outer;
@@ -200,6 +218,16 @@ export class NukeExecution implements Execution {
   }
 
   tick(ticks: number): void {
+    if (this.nuke === null && this.meteor) {
+      this.src ??= this.dst;
+      this.nuke = this.player.buildUnit(this.nukeType, this.src, {
+        targetTile: this.dst,
+        trajectory: this.getTrajectory(this.dst),
+      });
+      this.nuke.updateNukeState({ waitTicks: this.waitTicks });
+      this.recordMotionPlan(ticks);
+      return;
+    }
     if (this.nuke === null) {
       const spawn = this.player.canBuild(this.nukeType, this.dst);
       if (spawn === false) {
@@ -382,7 +410,7 @@ export class NukeExecution implements Execution {
     const mg = this.mg;
     const config = mg.config();
 
-    const magnitude = config.nukeMagnitudes(this.nuke.type());
+    const magnitude = this.magnitude();
     const toDestroy = this.tilesToDestroy();
 
     // Retrieve all impacted players and the number of tiles
@@ -478,8 +506,9 @@ export class NukeExecution implements Execution {
     this.nuke.delete(false);
 
     if (
-      this.nukeType === UnitType.AtomBomb ||
-      this.nukeType === UnitType.HydrogenBomb
+      !this.meteor &&
+      (this.nukeType === UnitType.AtomBomb ||
+        this.nukeType === UnitType.HydrogenBomb)
     ) {
       const messageKey =
         this.nukeType === UnitType.AtomBomb
@@ -499,9 +528,11 @@ export class NukeExecution implements Execution {
     }
 
     // Record stats
-    this.mg
-      .stats()
-      .bombLand(this.player, this.target(), this.nuke.type() as NukeType);
+    if (!this.meteor) {
+      this.mg
+        .stats()
+        .bombLand(this.player, this.target(), this.nuke.type() as NukeType);
+    }
   }
 
   private redrawBuildings(range: number) {
@@ -551,6 +582,7 @@ export class NukeExecution implements Execution {
       speed: this.speed,
       waitTicks: this.waitTicks,
       rocketDirectionUp: this.rocketDirectionUp,
+      meteor: this.meteor,
     });
   }
 
@@ -568,6 +600,7 @@ export class NukeExecution implements Execution {
     this.speed = s.speed;
     this.waitTicks = s.waitTicks;
     this.rocketDirectionUp = s.rocketDirectionUp;
+    this.meteor = s.meteor ?? false;
   }
 }
 
@@ -583,6 +616,7 @@ const NukeStateSchema = z.object({
   speed: zNum(),
   waitTicks: zInt(),
   rocketDirectionUp: z.boolean(),
+  meteor: z.boolean().optional(),
 });
 type NukeState = z.infer<typeof NukeStateSchema>;
 

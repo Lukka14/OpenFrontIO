@@ -126,6 +126,9 @@ export interface UnitParamsMap {
 // Type helper to get params type for a specific unit type
 export type UnitParams<T extends UnitType> = UnitParamsMap[T];
 
+// OpenPlus world events.
+export type WorldEventKind = "meteors" | "gold_rush" | "plague";
+
 export type AllUnitParams = UnitParamsMap[keyof UnitParamsMap];
 
 export interface Execution {
@@ -730,6 +733,23 @@ export interface Game extends GameLike {
   bountyTargetOf(setter: Player): Player | null;
   /** Drops every bounty on `target`; the gold is lost. */
   clearBountiesOn(target: Player): void;
+
+  // OpenPlus world events and underdog boost (execution/WorldEventsExecution).
+  /** A human, or in a Test Room a nation (which stands in for a human). */
+  isHumanLike(p: Player): boolean;
+  /** Multiplier on worker gold income this tick (gold rush). */
+  goldIncomeMultiplier(): number;
+  /** Multiplier on `p`'s troop growth this tick (plague, underdog). */
+  troopGrowthMultiplier(p: Player): number;
+  setGoldRushUntil(tick: number): void;
+  setPlagueUntil(tick: number): void;
+  underdog(): PlayerID | null;
+  setUnderdog(id: PlayerID | null): void;
+  /** A Test Room button's request to start an event now; taken once. */
+  requestWorldEvent(kind: WorldEventKind): void;
+  takeRequestedWorldEvent(): WorldEventKind | null;
+  /** The invisible player that owns falling meteors (created on demand). */
+  meteorOwner(): Player;
   miniWaterHPA(): PathFinder<number> | null;
   miniWaterGraph(): AbstractGraph | null;
   getWaterComponent(tile: TileRef): number | null;

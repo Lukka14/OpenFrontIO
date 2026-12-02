@@ -53,6 +53,7 @@ import {
   SendBreakAllianceIntentEvent,
   SendEmbargoAllIntentEvent,
   SendEmbargoIntentEvent,
+  SendBountyIntentEvent,
   SendEmojiIntentEvent,
   SendTargetPlayerIntentEvent,
 } from "../../Transport";
@@ -89,6 +90,8 @@ export function ownLevelBadgeFrom(
   return packLevelBadge(badge) === undefined ? undefined : badge;
 }
 
+const BOUNTY_PRESETS = [10_000_000, 25_000_000, 50_000_000, 100_000_000];
+
 @customElement("player-panel")
 export class PlayerPanel extends LitElement implements Controller {
   public g: GameView;
@@ -113,6 +116,7 @@ export class PlayerPanel extends LitElement implements Controller {
   @state() private suppressNextHide: boolean = false;
   @state() private moderationTarget: PlayerView | null = null;
   @state() private reportTarget: PlayerView | null = null;
+  @state() private bountyOpen = false;
   // clientIDs this client has reported this game (confirmed sent by
   // Transport); the button locks after one.
   private reportedClientIDs = new Set<string>();
@@ -322,6 +326,7 @@ export class PlayerPanel extends LitElement implements Controller {
     this.sendTarget = null;
     this.moderationTarget = null;
     this.reportTarget = null;
+    this.bountyOpen = false;
     this.requestUpdate();
   }
 
@@ -461,6 +466,118 @@ export class PlayerPanel extends LitElement implements Controller {
     e.stopPropagation();
     this.eventBus.emit(new SendTargetPlayerIntentEvent(other.id()));
     this.hide();
+  }
+
+  // ------------------------------------------------------------- OpenPlus
+  // Bounties: a 🎯 button here opens the amounts (and Remove for your own
+  // bounty on this player). The engine enforces every rule
+  // (game/Bounties.ts); this only offers what it accepts.
+
+  /** The player `me` currently has a bounty on, if any (PlayerID). */
+  private myBountyTarget(me: PlayerView): string | null {
+    for (const b of this.g.bounties()) {
+      if (b.contributions.some((c) => c.setter === me.id())) return b.target;
+    }
+    return null;
+  }
+
+  private canBounty(my: PlayerView, other: PlayerView): boolean {
+    return (
+      other !== my &&
+      other.isAlive() &&
+      other.type() !== PlayerType.Bot &&
+      !my.isOnSameTeam(other) &&
+      !this.g.inSpawnPhase()
+    );
+  }
+
+  private sendBounty(
+    e: Event,
+    other: PlayerView,
+    gold: number,
+    remove: boolean,
+  ) {
+    e.stopPropagation();
+    this.eventBus.emit(
+      new SendBountyIntentEvent(other.id(), gold, remove, false),
+    );
+    this.bountyOpen = false;
+  }
+
+  private renderBounty(my: PlayerView, other: PlayerView) {
+    const total =
+      this.g.bounties().find((b) => b.target === other.id())?.total ?? 0;
+    const mine = this.myBountyTarget(my);
+    const raising = mine === other.id();
+    // One bounty at a time: remove it first to pick someone else.
+    const elsewhere = mine !== null && !raising;
+    return html`
+      <div
+        class="flex flex-col gap-1.5 rounded-lg bg-amber-500/10 p-2 ring-1 ring-amber-400/30"
+      >
+        <div
+          class="flex items-center justify-between text-sm font-bold text-amber-300"
+        >
+          <span>🎯 ${translateText("bounty.radial_title")}</span>
+          <span>${total > 0 ? renderNumber(total) : ""}</span>
+        </div>
+        <p class="text-[11px] text-zinc-300">
+          ${translateText("bounty.rules")}
+        </p>
+        ${
+          elsewhere
+            ? html`<p class="text-[11px] font-semibold text-amber-200">
+                ${translateText("bounty.elsewhere", {
+                  name: this.nameOf(mine),
+                })}
+              </p>`
+            : html`<div class="grid grid-cols-4 gap-1">
+                ${BOUNTY_PRESETS.map(
+                  (gold) =>
+                    html`<button
+                      type="button"
+                      class="rounded bg-amber-500 px-1 py-1 text-xs font-bold text-black hover:bg-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                      title=${translateText(
+                        raising ? "bounty.add_amount" : "bounty.place_amount",
+                        { gold: renderNumber(gold), name: other.displayName() },
+                      )}
+                      ?disabled=${Number(my.gold()) < gold}
+                      @click=${(e: Event) => this.sendBounty(e, other, gold, false)}
+                    >
+                      ${raising ? "+" : ""}${renderNumber(gold)}
+                    </button>`,
+                )}
+              </div>`
+        }
+        ${
+          raising || elsewhere
+            ? html`<button
+                type="button"
+                class="rounded bg-red-600/80 px-2 py-1 text-xs font-bold hover:bg-red-500"
+                title=${translateText("bounty.remove_hint")}
+                @click=${(e: Event) =>
+                  this.sendBounty(
+                    e,
+                    elsewhere ? this.g.player(mine!) : other,
+                    0,
+                    true,
+                  )}
+              >
+                ${translateText(elsewhere ? "bounty.remove_other" : "bounty.remove")}
+              </button>`
+            : ""
+        }
+      </div>
+    `;
+  }
+
+  private nameOf(id: string): string {
+    // GameView.hasPlayer() is a stub that always answers false.
+    try {
+      return this.g.player(id).displayName();
+    } catch {
+      return "?";
+    }
   }
 
   private openModeration(e: MouseEvent, other: PlayerView) {
@@ -1129,6 +1246,20 @@ export class PlayerPanel extends LitElement implements Controller {
               : ""
           }
           ${
+            this.canBounty(my, other)
+              ? actionButton({
+                  onClick: (e: MouseEvent) => {
+                    e.stopPropagation();
+                    this.bountyOpen = !this.bountyOpen;
+                  },
+                  icon: "target",
+                  title: translateText("bounty.radial_title"),
+                  label: translateText("bounty.radial_title"),
+                  type: "yellow",
+                })
+              : ""
+          }
+          ${
             canDonateTroops
               ? actionButton({
                   onClick: (e: MouseEvent) =>
@@ -1153,6 +1284,7 @@ export class PlayerPanel extends LitElement implements Controller {
               : ""
           }
         </div>
+        ${this.bountyOpen && this.canBounty(my, other) ? this.renderBounty(my, other) : ""}
         <ui-divider color="bg-white/10"></ui-divider>
         ${
           other === my

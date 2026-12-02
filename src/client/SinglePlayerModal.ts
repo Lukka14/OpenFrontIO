@@ -1432,6 +1432,54 @@ export class SinglePlayerModal extends BaseModal {
     });
   }
 
+  /**
+   * OpenPlus Test Room: a solo sandbox for trying new features. 5 hard
+   * nations that count as human players (config.testRoom), no tribes, 1B
+   * starting gold, and the in-game Test buttons (BountyPanel). Solo, so it
+   * never counts for Glory.
+   */
+  async startTestRoom() {
+    if (this.starting) return;
+    await this.launch(async ({ resolvedName, cosmetics }) => {
+      const clientID = generateID();
+      const gameID = generateSingleplayerGameID();
+      return {
+        gameID,
+        gameStartInfo: {
+          gameID,
+          players: [
+            {
+              clientID,
+              username: resolvedName.name,
+              clanTag: null,
+              cosmetics,
+            },
+          ],
+          config: {
+            gameMap: GameMapType.Europe,
+            gameMapSize: GameMapSize.Compact,
+            gameType: GameType.Singleplayer,
+            gameMode: GameMode.FFA,
+            difficulty: Difficulty.Hard,
+            bots: 0,
+            nations: 5,
+            infiniteGold: false,
+            infiniteTroops: false,
+            instantBuild: false,
+            randomSpawn: false,
+            donateGold: true,
+            donateTroops: true,
+            disabledUnits: [],
+            startingGold: 1_000_000_000,
+            testRoom: true,
+          },
+          lobbyCreatedAt: Date.now(),
+        },
+        source: "singleplayer",
+      };
+    });
+  }
+
   private handleLoadSavedGame = (e: Event) => {
     const { id, shared } = (e as CustomEvent<LoadSavedGameDetail>).detail;
     void this.startSavedGame(id, shared);

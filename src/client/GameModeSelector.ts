@@ -725,6 +725,14 @@ export class GameModeSelector extends LitElement {
                 </div>`
               : nothing
           }
+          <!-- OpenPlus: solo sandbox for trying new features. -->
+          <div class="flex-1">
+            ${this.renderSmallActionCard(
+              translateText("main.test_room"),
+              this.openTestRoom,
+              SECONDARY_ACTION,
+            )}
+          </div>
         </div>
         <div
           class="grid grid-cols-3 gap-4 sm:compact:gap-3 h-14 sm:col-span-2 sm:row-start-3"
@@ -894,6 +902,18 @@ export class GameModeSelector extends LitElement {
       (
         document.querySelector("single-player-modal") as SinglePlayerModal
       )?.open();
+    });
+  };
+
+  // OpenPlus Test Room (SinglePlayerModal.startTestRoom).
+  private openTestRoom = () => {
+    if (this.inLobby) return;
+    if (!this.validateUsername()) return;
+    whenModalLoaded("single-player-modal", () => {
+      if (this.inLobby) return;
+      void (
+        document.querySelector("single-player-modal") as SinglePlayerModal
+      )?.startTestRoom();
     });
   };
 

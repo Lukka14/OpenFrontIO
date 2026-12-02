@@ -3,6 +3,7 @@ import { PlayerActions } from "@openfront/engine-api/game/GameTypes";
 import { assetUrl } from "@openfront/shared/AssetUrls";
 import { EventBus } from "@openfront/shared/EventBus";
 import { Controller } from "../../Controller";
+import { isHostedGame } from "../../HostSession";
 import { TransformHandler } from "../../TransformHandler";
 import { UIState } from "../../UIState";
 import { GameView, PlayerView } from "../../view";
@@ -115,6 +116,25 @@ export class MainRadialMenu implements Controller {
       // Spectators (replay, dead, pre-spawn): skip the action radial and open
       // the read-only PlayerPanel directly when right-clicking on a player.
       if (this.game.isSpectator()) {
+        const owner = this.game.owner(clickedTile);
+        // OpenPlus: the spectating host gets the free-bounty menu instead
+        // (BountyPanel listens for this).
+        if (
+          owner.isPlayer() &&
+          this.game.myPlayer() === null &&
+          isHostedGame(this.game.gameID())
+        ) {
+          document.dispatchEvent(
+            new CustomEvent("openplus-host-bounty", {
+              detail: {
+                x: event.x,
+                y: event.y,
+                target: (owner as PlayerView).id(),
+              },
+            }),
+          );
+          return;
+        }
         if (this.game.owner(clickedTile).isPlayer()) {
           this.playerPanel.show(emptyPlayerActions(), clickedTile);
         }

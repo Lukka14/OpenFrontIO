@@ -50,7 +50,8 @@ export type Intent =
   | ToggleGameStartTimer
   | SetLobbyScenarioIntent
   | BountyIntent
-  | HostBountyIntent;
+  | HostBountyIntent
+  | TestActionIntent;
 
 export type AttackIntent = z.infer<typeof AttackIntentSchema>;
 export type CancelAttackIntent = z.infer<typeof CancelAttackIntentSchema>;
@@ -358,6 +359,10 @@ export const GameConfigSchema = z.compile(
     // Stripped from gameStartInfo and from the advertised lobby config: sibling
     // ids are private lobby ids, which are join secrets.
     pool: PoolConfigSchema.optional(),
+    // OpenPlus Test Room (a solo sandbox): nations count as human players for
+    // the new features, and the test_action intent is accepted. Appended last
+    // for the binary wire layout.
+    testRoom: z.boolean().optional(),
   }),
 );
 
@@ -619,6 +624,16 @@ export const HostBountyIntentSchema = z.object({
 export type BountyIntent = z.infer<typeof BountyIntentSchema>;
 export type HostBountyIntent = z.infer<typeof HostBountyIntentSchema>;
 
+// OpenPlus Test Room buttons. Only a solo Test Room accepts these (LocalServer,
+// and the engine checks config.testRoom); game servers always refuse them.
+export const TEST_ACTIONS = ["meteors", "gold_rush", "plague", "gold"] as const;
+export type TestAction = (typeof TEST_ACTIONS)[number];
+export const TestActionIntentSchema = z.object({
+  type: z.literal("test_action"),
+  action: z.enum(TEST_ACTIONS),
+});
+export type TestActionIntent = z.infer<typeof TestActionIntentSchema>;
+
 export const IntentSchema = z.compile(
   z.discriminatedUnion("type", [
     AttackIntentSchema,
@@ -650,6 +665,7 @@ export const IntentSchema = z.compile(
     // Appended last: the binary wire format encodes the variant's position.
     BountyIntentSchema,
     HostBountyIntentSchema,
+    TestActionIntentSchema,
   ]),
 );
 

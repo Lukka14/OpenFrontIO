@@ -116,6 +116,7 @@ const TIER_1_TYPES: ReadonlySet<MessageType> = new Set([
   MessageType.CHAT,
   MessageType.DONATION_RECEIVED,
   MessageType.BOUNTY,
+  MessageType.WORLD_EVENT,
 ]);
 
 const isImportant = (event: GameEvent): boolean =>
@@ -169,6 +170,7 @@ const EVENT_ICONS: Record<MessageType, OfIconName> = {
   [MessageType.CHAT]: "chat",
   [MessageType.RENEW_ALLIANCE]: "alliance",
   [MessageType.BOUNTY]: "target",
+  [MessageType.WORLD_EVENT]: "atom-bomb",
 };
 
 // Good news about gold or troops: important, but not a warning, so it reads

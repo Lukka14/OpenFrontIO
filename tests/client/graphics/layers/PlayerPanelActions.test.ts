@@ -77,6 +77,8 @@ const my = {
   type: () => PlayerType.Human,
   clientID: () => "client-1",
   isLobbyCreator: () => false,
+  isAlive: () => true,
+  isOnSameTeam: () => false,
 } as unknown as PlayerView;
 
 const other = {
@@ -86,6 +88,7 @@ const other = {
   type: () => PlayerType.Human,
   clientID: () => "client-2",
   isLobbyCreator: () => false,
+  isAlive: () => true,
 } as unknown as PlayerView;
 
 function makeGame() {
@@ -96,6 +99,8 @@ function makeGame() {
       isReplay: () => false,
     }),
     gameOver: () => false,
+    inSpawnPhase: () => false,
+    bounties: () => [],
   };
 }
 
@@ -236,6 +241,15 @@ describe("PlayerPanel - action buttons follow PlayerActions capability flags", (
     expect(labels).not.toContain("player_panel.start_trade");
     expect(labels).toContain("player_panel.break_alliance");
     expect(labels).toContain("player_panel.send_alliance");
+  });
+
+  test("another live player gets the OpenPlus bounty button; you don't", () => {
+    (panel as any).actions = { interaction: {} };
+    (panel as any).renderActions(my, other);
+    expect(renderedLabels()).toContain("bounty.radial_title");
+    mockActionButton.mockClear();
+    (panel as any).renderActions(my, my);
+    expect(renderedLabels()).not.toContain("bounty.radial_title");
   });
 
   test("no capability flags renders only chat and the start-trade toggle", () => {

@@ -6,6 +6,7 @@ import { BuildPreviewController } from "../controllers/BuildPreviewController";
 import { HoverHighlightController } from "../controllers/HoverHighlightController";
 import { LiveStatsController } from "../controllers/LiveStatsController";
 import { MapLayerController } from "../controllers/MapLayerController";
+import { MeteorEffectsController } from "../controllers/MeteorEffectsController";
 import { SoundEffectController } from "../controllers/SoundEffectController";
 import { StructureHighlightController } from "../controllers/StructureHighlightController";
 import { ViewModeController } from "../controllers/ViewModeController";
@@ -171,6 +172,7 @@ export function createRenderer(
   if (bountyPanel instanceof BountyPanel) {
     bountyPanel.eventBus = eventBus;
     bountyPanel.game = game;
+    bountyPanel.transform = transformHandler;
   } else {
     console.error("bounty panel not found");
   }
@@ -361,6 +363,7 @@ export function createRenderer(
     new ViewModeController(eventBus, view),
     new AttackingTroopsController(game, eventBus, userSettings, view),
     new SoundEffectController(game, eventBus),
+    new MeteorEffectsController(game, eventBus, transformHandler),
     new AmbienceController(game, eventBus, transformHandler),
     ...(mapLayerController ? [mapLayerController] : []),
     eventsDisplay,

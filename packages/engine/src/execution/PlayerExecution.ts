@@ -99,9 +99,15 @@ export class PlayerExecution implements Execution {
       return;
     }
 
-    const troopInc = this.config.troopIncreaseRate(this.player);
+    // OpenPlus: plague halves troop growth, the underdog gets +50%, and a
+    // gold rush doubles worker gold (see WorldEventsExecution).
+    const troopInc =
+      this.config.troopIncreaseRate(this.player) *
+      this.mg.troopGrowthMultiplier(this.player);
     this.player.addTroops(troopInc);
-    const goldFromWorkers = this.config.goldAdditionRate(this.player);
+    const goldFromWorkers =
+      this.config.goldAdditionRate(this.player) *
+      BigInt(this.mg.goldIncomeMultiplier());
     this.player.addGold(goldFromWorkers);
 
     // Record stats

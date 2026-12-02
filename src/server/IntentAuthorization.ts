@@ -150,6 +150,12 @@ export function authorizeIntent(
       }
       return null;
 
+    // OpenPlus Test Room buttons only work in a solo Test Room, which runs
+    // on the player's own computer (LocalServer). A game server never
+    // accepts them.
+    case "test_action":
+      return { status: 403, error: "test actions are solo-only" };
+
     // OpenPlus: the spectating host's free bounty. The engine ignores it from
     // anyone who is a player, so the host must also be spectating.
     case "host_bounty":

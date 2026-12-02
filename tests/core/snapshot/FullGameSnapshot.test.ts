@@ -196,9 +196,9 @@ describe.each(VARIANTS)("full game snapshots: %s", (_, overrides) => {
       if (Object.keys(overrides).length > 0) return; // checked once, on FFA
       // Runs during the spawn phase and finishes inside init, so it is never
       // alive at a tick boundary. BasicExecutions.test.ts covers it directly.
-      // Bounty (OpenPlus) is the same kind: one-shot in init. Bounty.test.ts
-      // covers it.
-      const neverStored = new Set(["Pause", "Bounty"]);
+      // Bounty and TestAction (OpenPlus) are the same kind: one-shot in init.
+      // Bounty.test.ts and WorldEvents.test.ts cover them.
+      const neverStored = new Set(["Pause", "Bounty", "TestAction"]);
       const missing = EXECUTION_SNAPSHOT_TYPES.map((t) => t.name).filter(
         (name) => !reference.execTypes.has(name) && !neverStored.has(name),
       );

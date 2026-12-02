@@ -11,6 +11,7 @@ import {
   AllPlayersStats,
   ClientID,
   Intent,
+  TestAction,
   Winner,
 } from "@openfront/engine-api/Schemas";
 import {
@@ -173,6 +174,11 @@ export class SendBountyIntentEvent implements GameEvent {
     public readonly remove: boolean,
     public readonly asHost: boolean,
   ) {}
+}
+
+// OpenPlus Test Room buttons (solo only).
+export class SendTestActionEvent implements GameEvent {
+  constructor(public readonly action: TestAction) {}
 }
 
 export class SendDonateTroopsIntentEvent implements GameEvent {
@@ -354,6 +360,9 @@ export class Transport {
     );
     this.subscribe(SendDonateTroopsIntentEvent, (e) =>
       this.onSendDonateTroopIntent(e),
+    );
+    this.subscribe(SendTestActionEvent, (e) =>
+      this.sendIntent({ type: "test_action", action: e.action }),
     );
     this.subscribe(SendBountyIntentEvent, (e) =>
       this.sendIntent({

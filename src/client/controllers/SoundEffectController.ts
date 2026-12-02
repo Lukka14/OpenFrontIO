@@ -9,6 +9,7 @@ import { Controller } from "../Controller";
 import { PlaySoundEffectEvent, SoundEffect } from "../sound/Sounds";
 import { SendSpawnIntentEvent } from "../Transport";
 import { GameView, UnitView } from "../view";
+import { isMeteor } from "./MeteorEffectsController";
 
 // A MIRV rains hundreds of warheads over a few seconds; playing a boom per
 // warhead churns the audio pipeline. Play at most one warhead boom per interval.
@@ -115,6 +116,8 @@ export class SoundEffectController implements Controller {
   }
 
   private handleUnit(unit: UnitView): void {
+    // OpenPlus meteors have their own sounds (MeteorEffectsController).
+    if (isMeteor(unit)) return;
     if (unit.isActive() && unit.createdAt() === this.game.ticks()) {
       this.onCreated(unit);
     }

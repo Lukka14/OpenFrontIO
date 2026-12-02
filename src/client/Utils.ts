@@ -602,6 +602,8 @@ export function getMessageTypeClasses(type: MessageType): string {
       return severityColors["blue"];
     case MessageType.BOUNTY:
       return severityColors["success"];
+    case MessageType.WORLD_EVENT:
+      return severityColors["warn"];
     case MessageType.MIRV_INBOUND:
     case MessageType.NUKE_INBOUND:
     case MessageType.HYDROGEN_BOMB_INBOUND:

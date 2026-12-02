@@ -217,18 +217,16 @@
     "title": "Your account is banned"
   },
   "bounty": {
-    "add": "Add",
-    "host": "The host",
+    "add_amount": "Add {gold} to your bounty on {name}",
+    "elsewhere": "You already have a bounty on {name}. Remove it to pick someone else.",
     "host_hint": "You're spectating as the host: your bounties are free.",
-    "none": "No bounties yet.",
-    "not_enough_gold": "You don't have that much gold.",
-    "pick_target": "Choose a player…",
-    "place": "Place bounty",
+    "host_menu_title": "Bounty on {name}",
+    "place_amount": "Put a {gold} bounty on {name}",
+    "radial_title": "Bounty",
     "remove": "Remove",
     "remove_hint": "Remove your bounty. The gold is not returned.",
-    "rules": "Min 10M, paid now. Whoever conquers them collects. One target at a time; removing loses the gold.",
-    "title": "Bounties",
-    "yours": "Your bounty is on {name}."
+    "remove_other": "Remove my bounty (gold is lost)",
+    "rules": "Min 10M, paid now. Whoever conquers them collects. One target at a time; removing loses the gold."
   },
   "build_menu": {
     "desc": {
@@ -1320,9 +1318,16 @@
     "sent_troops_to_player": "Sent {troops} troops to {name}",
     "time_to_answer": "{seconds, plural, one {# second} other {# seconds}} to answer",
     "trade_ship_captured": "Your trade ship was captured by {name}",
+    "underdog_you": "You're the underdog: +50% troop growth until someone has fewer troops than you.",
     "unit_destroyed": "Your {unit} was destroyed",
     "unit_voluntarily_deleted": "Unit voluntarily deleted",
-    "wants_to_renew_alliance": "{name} wants to renew your alliance"
+    "wants_to_renew_alliance": "{name} wants to renew your alliance",
+    "world_event_gold_rush": "💰 Gold rush! Worker gold income is doubled for 60 seconds.",
+    "world_event_meteors": "☄️ Meteor shower! 60 meteors are falling for the next 30 seconds. SAMs can shoot them down.",
+    "world_event_plague": "🦠 Plague! Troop growth is halved for 60 seconds.",
+    "world_event_soon_gold_rush": "💰 A gold rush starts in 10 seconds!",
+    "world_event_soon_meteors": "☄️ A meteor shower hits in 10 seconds! Get your SAMs ready.",
+    "world_event_soon_plague": "🦠 A plague breaks out in 10 seconds!"
   },
   "featured_stream": {
     "expand": "Expand",
@@ -2183,6 +2188,7 @@
     "solo": "Solo",
     "store": "Store",
     "terms_of_service": "Terms of Service",
+    "test_room": "Test Room",
     "title": "OpenPlus",
     "troubleshooting": "Troubleshooting",
     "tutorial": "Tutorial",
@@ -3624,6 +3630,14 @@
       "default": "Default"
     },
     "select_skin": "Skin"
+  },
+  "test_room": {
+    "gold": "+1B gold",
+    "gold_rush": "💰 Gold rush now",
+    "hint": "Sandbox: the 5 nations count as human players (bounties, underdog). Doesn’t count for Glory.",
+    "meteors": "☄️ Meteor shower now",
+    "plague": "🦠 Plague now",
+    "title": "Test Room"
   },
   "token_login_modal": {
     "success": "Successfully logged in as {email}!",

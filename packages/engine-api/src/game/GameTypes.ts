@@ -485,6 +485,7 @@ export enum MessageType {
   CHAT,
   RENEW_ALLIANCE,
   BOUNTY, // OpenPlus bounties: set, raised, claimed
+  WORLD_EVENT, // OpenPlus world events (meteors, gold rush, plague) and underdog
 }
 
 // Message categories used for filtering events in the EventsDisplay
@@ -518,6 +519,7 @@ export const MESSAGE_TYPE_CATEGORIES: Record<MessageType, MessageCategory> = {
   [MessageType.ALLIANCE_EXPIRED]: MessageCategory.ALLIANCE,
   [MessageType.RENEW_ALLIANCE]: MessageCategory.ALLIANCE,
   [MessageType.BOUNTY]: MessageCategory.ATTACK,
+  [MessageType.WORLD_EVENT]: MessageCategory.NUKE,
   [MessageType.DONATION_SENT]: MessageCategory.TRADE,
   [MessageType.DONATION_RECEIVED]: MessageCategory.TRADE,
   [MessageType.CHAT]: MessageCategory.CHAT,

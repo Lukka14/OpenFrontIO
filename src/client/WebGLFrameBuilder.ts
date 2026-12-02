@@ -466,13 +466,18 @@ export class WebGLFrameBuilder {
   private syncSmallPlayerGlow(gameView: GameView): void {
     // Strength (incl. off at 0) is read live in the glow pass; here we only
     // decide who qualifies. Skip spawn + the first minute.
+    // OpenPlus: bounty targets ("most wanted") glow too, from the start.
+    const hasBounties = gameView.bounties().length > 0;
     if (
       gameView.inSpawnPhase() ||
-      gameView.elapsedGameSeconds() < SMALL_PLAYER_GLOW_GRACE_SECONDS
+      (!hasBounties &&
+        gameView.elapsedGameSeconds() < SMALL_PLAYER_GLOW_GRACE_SECONDS)
     ) {
       this.view.updateSmallPlayerGlow(null);
       return;
     }
+    const inGrace =
+      gameView.elapsedGameSeconds() < SMALL_PLAYER_GLOW_GRACE_SECONDS;
     // Throttle the per-player scan + upload; the glow keeps rendering the last
     // set between rescans. The off/spawn/grace checks above run every tick, so
     // toggling off takes effect on the next tick (deferred while the game is
@@ -487,13 +492,24 @@ export class WebGLFrameBuilder {
     const set = this.highlightSetBuf;
     set.fill(0);
     let any = false;
-    for (const p of gameView.players()) {
+    for (const p of inGrace ? [] : gameView.players()) {
       if (!p.isPlayer() || p.type() !== PlayerType.Human || !p.isAlive()) {
         continue;
       }
       if (p.numTilesOwned() / denom <= SMALL_PLAYER_MAX_MAP_FRACTION) {
         set[p.smallID()] = 1;
         any = true;
+      }
+    }
+    for (const b of gameView.bounties()) {
+      try {
+        const target = gameView.player(b.target);
+        if (target.isAlive()) {
+          set[target.smallID()] = 1;
+          any = true;
+        }
+      } catch {
+        // Unknown player id: nothing to glow.
       }
     }
     this.view.updateSmallPlayerGlow(any ? set : null);
