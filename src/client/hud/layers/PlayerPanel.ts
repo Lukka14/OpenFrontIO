@@ -481,6 +481,13 @@ export class PlayerPanel extends LitElement implements Controller {
     return null;
   }
 
+  private bountyLabel(other: PlayerView): string {
+    const title = translateText("bounty.radial_title");
+    const total =
+      this.g.bounties().find((x) => x.target === other.id())?.total ?? 0;
+    return total > 0 ? `${title} ${renderNumber(total)}` : title;
+  }
+
   private canBounty(my: PlayerView, other: PlayerView): boolean {
     return (
       other !== my &&
@@ -1254,7 +1261,8 @@ export class PlayerPanel extends LitElement implements Controller {
                   },
                   icon: "target",
                   title: translateText("bounty.radial_title"),
-                  label: translateText("bounty.radial_title"),
+                  // Shows the bounty already on them, e.g. "Bounty 100M".
+                  label: this.bountyLabel(other),
                   type: "yellow",
                 })
               : ""

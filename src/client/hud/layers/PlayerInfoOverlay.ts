@@ -576,6 +576,18 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
     </button>`;
   }
 
+  /** OpenPlus: the bounty on this player, if any, beside their name. */
+  private renderBountyBadge(player: PlayerView) {
+    const total =
+      // Optional: the replay viewer's game has no bounty board.
+      this.game.bounties?.().find((b) => b.target === player.id())?.total ?? 0;
+    if (total <= 0) return html``;
+    return html`<span
+      class="shrink-0 whitespace-nowrap rounded bg-red-600 px-1.5 py-0.5 text-xs font-extrabold text-white ring-1 ring-yellow-300"
+      >🎯 ${renderNumber(total)}</span
+    >`;
+  }
+
   private renderPlayerInfo(player: PlayerView) {
     const myPlayer = this.game.myPlayer();
     const isFriendly = myPlayer?.isFriendly(player);
@@ -797,7 +809,7 @@ export class PlayerInfoOverlay extends LitElement implements Controller {
                   >`
             }
             ${this.renderPlayerNameIcons(playerIcons)} ${betrayalHtml ?? ""}
-            ${allianceHtml ?? ""}
+            ${allianceHtml ?? ""} ${this.renderBountyBadge(player)}
           </div>
           <div class="flex gap-0.5 lg:gap-1 items-center mt-0.5">
             ${this.displayUnitCount(player, UnitType.City, cityIcon)}

@@ -78,13 +78,13 @@ export class BountyPanel extends LitElement implements Controller {
     }
   }
 
-  /** One label per bounty target, under its name, moved every frame. */
+  /** One label per bounty target, above its name, moved every frame. */
   private positionLabels() {
     if (!this.game || !this.transform) return;
     this.labels ??= this.querySelector<HTMLDivElement>(".bounty-labels");
     const root = this.labels;
     if (root === null) return;
-    const board = this.game.bounties();
+    const board = this.game.bounties?.() ?? [];
     const seen = new Set<string>();
     for (const b of board) {
       let target;
@@ -101,16 +101,23 @@ export class BountyPanel extends LitElement implements Controller {
         el = document.createElement("div");
         el.dataset.t = b.target;
         el.className =
-          "absolute -translate-x-1/2 whitespace-nowrap rounded bg-red-700/85 px-1.5 py-0.5 text-xs font-bold text-white shadow ring-1 ring-red-300/60";
+          "absolute whitespace-nowrap rounded-md bg-red-600 px-2 py-0.5 font-extrabold text-white shadow-lg shadow-red-900/60 ring-2 ring-yellow-300 animate-pulse";
         root.appendChild(el);
       }
-      el.textContent = `🎯 ${renderNumber(b.total)}`;
-      // Just under the name, which is centred on (x, y) and `size` tall.
+      el.textContent = `🎯 BOUNTY ${renderNumber(b.total)}`;
+      // Above the name (centred on x, y and roughly `size` tall), so it
+      // never hides the troop count underneath. Grows with the name.
       const p = this.transform.worldToScreenCoordinates(
-        new Cell(name.x, name.y + name.size * 0.55),
+        new Cell(name.x, name.y - name.size * 0.75),
       );
+      const px = Math.min(
+        22,
+        Math.max(12, name.size * this.transform.scale * 0.3),
+      );
+      el.style.fontSize = `${px}px`;
       el.style.left = `${p.x}px`;
       el.style.top = `${p.y}px`;
+      el.style.transform = "translate(-50%, -100%)";
     }
     for (const el of [...root.children] as HTMLDivElement[]) {
       if (!seen.has(el.dataset.t ?? "")) el.remove();
