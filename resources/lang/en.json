@@ -1471,6 +1471,25 @@
   "game_timer": {
     "one_minute_remaining": "One minute remaining!"
   },
+  "glory": {
+    "col_glory": "Glory",
+    "col_matches": "Matches",
+    "col_player": "Player",
+    "col_wins": "Wins",
+    "empty": "No Glory yet. Sign in with Discord and finish a multiplayer match to get on the board.",
+    "hint": "Tap a player to see how their Glory was earned. Glory counts on the leaderboard in multiplayer matches for players signed in with Discord.",
+    "load_failed": "Couldn't load the Glory leaderboard.",
+    "match_title": "Glory earned this match",
+    "open_results": "Results",
+    "part_betrayals": "Betrayals",
+    "part_conquests": "Conquests",
+    "part_gold": "Gold",
+    "part_place": "Placement",
+    "part_population": "Population",
+    "part_territory": "Territory",
+    "part_win": "Victory",
+    "tab": "Glory"
+  },
   "graphics_setting": {
     "advanced_desc": "Fine-tune individual graphics options.",
     "advanced_label": "Advanced settings",
@@ -3948,6 +3967,7 @@
     "verified_use_hint": "Play under your verified account name"
   },
   "win_modal": {
+    "close": "Close",
     "died": "You died",
     "discord_description": "Connect with players, discover new features, and win prizes!",
     "edit_card": "Edit my card",

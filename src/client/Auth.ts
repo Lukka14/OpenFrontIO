@@ -651,9 +651,10 @@ export async function userAuth(
     // A localhost game's tokens come from the local login service, whose
     // browser-facing address (getApiBase) differs per address the game is
     // opened at, while it always signs as http://localhost:8787.
-    const expectedIss =
-      getAudience() === "localhost" ? "http://localhost:8787" : getApiBase();
-    if (iss !== expectedIss) {
+    const issOk =
+      iss === getApiBase() ||
+      (getAudience() === "localhost" && iss === "http://localhost:8787");
+    if (!issOk) {
       // JWT was not issued by the correct server
       console.error('unexpected "iss" claim value');
       void logOut();

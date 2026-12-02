@@ -1572,8 +1572,9 @@ describe("LeaderboardModal", () => {
   describe("Modal Functionality", () => {
     it("should initialize with default state", () => {
       expect(modal).toBeTruthy();
+      // Self-hosted: the Glory board is the first tab.
       expect((modal as unknown as { activeTab: string }).activeTab).toBe(
-        "players",
+        "glory",
       );
     });
 

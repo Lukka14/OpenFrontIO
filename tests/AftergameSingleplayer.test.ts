@@ -95,7 +95,9 @@ describe("Aftergame teammate nuking", () => {
       expect(p1.units(UnitType.AtomBomb)).toHaveLength(1);
     });
 
-    test("multiplayer: a teammate's SAM intercepts a teammate's nuke after the game is won (aftergame fun)", async () => {
+    // Self-hosted rule: the match freezes the moment someone wins (see
+    // GameImpl.executeNextTick), so there is no aftergame play at all.
+    test("multiplayer: nothing is simulated after the game is won", async () => {
       const { game, p1, p2 } = await setupTeammates(GameType.Public);
       game.setWinner(p1, game.stats().stats());
 
@@ -103,11 +105,12 @@ describe("Aftergame teammate nuking", () => {
       game.addExecution(new SAMLauncherExecution(p2, null, sam));
 
       launchNukeNearSam(p1, game);
+      const ticksAtWin = game.ticks();
       executeTicks(game, 3);
 
-      // Aftergame fun is preserved: the SAM shoots the teammate's nuke down.
-      expect(sam.isInCooldown()).toBeTruthy();
-      expect(p1.units(UnitType.AtomBomb)).toHaveLength(0);
+      expect(game.ticks()).toBe(ticksAtWin);
+      expect(sam.isInCooldown()).toBeFalsy();
+      expect(p1.units(UnitType.AtomBomb)).toHaveLength(1);
     });
   });
 });

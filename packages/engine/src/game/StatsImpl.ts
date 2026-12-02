@@ -34,6 +34,8 @@ import {
   GOLD_INDEX_TRAIN_SELF,
   GOLD_INDEX_WAR,
   GOLD_INDEX_WORK,
+  Glory,
+  GlorySchema,
   NukeType,
   OTHER_INDEX_BUILT,
   OTHER_INDEX_CAPTURE,
@@ -427,6 +429,12 @@ export class StatsImpl implements Stats {
     p.finalTiles = _bigint(tiles);
   }
 
+  recordGlory(player: Player, glory: Glory): void {
+    const p = this._makePlayerStats(player);
+    if (p === undefined) return;
+    p.glory = glory;
+  }
+
   recordSpawnTile(player: Player, tile: TileRef): void {
     const p = this._makePlayerStats(player);
     if (p === undefined) return;
@@ -464,6 +472,11 @@ export class StatsImpl implements Stats {
       p = {};
       this.data[clientID] = p;
     }
+
+    // Glory: territory and population held, weighted by time. Humans only
+    // (clientID above), so this is at most a few hundred BigInt adds a tick.
+    p.tileTicks = (p.tileTicks ?? 0n) + _bigint(tiles);
+    p.troopTicks = (p.troopTicks ?? 0n) + _bigint(troops);
 
     let cache = _sampleCache.get(p);
     if (cache === undefined) {
@@ -624,6 +637,9 @@ const LivePlayerStats = z
     peakTroops: z.bigint().optional(),
     donations: statList().optional(),
     spawnTile: z.number().int().nonnegative().optional(),
+    tileTicks: z.bigint().optional(),
+    troopTicks: z.bigint().optional(),
+    glory: GlorySchema.optional(),
   })
   .optional();
 

@@ -65,8 +65,14 @@ describe("getApiBase localhost fallback", () => {
   // API_DOMAIN is forced empty under vitest via the vite.config `define`, so this
   // regression test exercises the fallback branch deterministically regardless of
   // any API_DOMAIN in the host shell / CI.
-  it("falls back to http://localhost:8787 on localhost when apiHost is not set and API_DOMAIN is empty", () => {
-    expect(getApiBase()).toBe("http://localhost:8787");
+  // Self-hosted: the local login service is reached through the page's own
+  // origin (Vite proxies /local-api to it), so it works behind a tunnel too.
+  it("falls back to the page's /local-api proxy on localhost when apiHost is not set and API_DOMAIN is empty", () => {
+    const expected =
+      typeof window === "undefined"
+        ? "http://localhost:8787"
+        : `${window.location.origin}/local-api`;
+    expect(getApiBase()).toBe(expected);
   });
 });
 

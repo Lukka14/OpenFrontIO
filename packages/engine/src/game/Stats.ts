@@ -3,6 +3,7 @@ import { TerraNullius } from "@openfront/engine-api/game/GameTypes";
 import { AllPlayersStats, ClientID } from "@openfront/engine-api/Schemas";
 import {
   BoatUnitType,
+  Glory,
   NukeType,
   OtherUnitType,
   PlayerStats,
@@ -157,6 +158,9 @@ export interface Stats {
 
   // Record tiles owned at game end (final standings).
   recordFinalTiles(player: Player, tiles: number | bigint): void;
+
+  // Record the player's Glory for the match. Called from GameImpl.setWinner.
+  recordGlory(player: Player, glory: Glory): void;
 
   // Record where the player spawned. Last write wins: a player may re-pick
   // during the spawn phase, and only the final pick matters.

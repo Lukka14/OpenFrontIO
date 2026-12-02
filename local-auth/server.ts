@@ -80,9 +80,20 @@ type StoredUser = {
   };
 };
 type StoredSession = { userId: string; expiresAt: number };
+type StoredGlory = {
+  total: number;
+  matches: number;
+  wins: number;
+  lastMatchAt: number;
+};
 type Store = {
   users: Record<string, StoredUser>; // keyed by uuid
   sessions: Record<string, StoredSession>; // keyed by sha256(refresh token)
+  // All-time Glory per account (keyed like users). Only ever goes up.
+  glory?: Record<string, StoredGlory>;
+  // Recently counted match IDs: the game server retries archiving, and a
+  // retried record must not count twice.
+  gloryGames?: string[];
 };
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -440,13 +451,136 @@ function requestOrigin(req: http.IncomingMessage): string {
   return `${proto}://${req.headers.host ?? "localhost"}`;
 }
 
+// ---------------------------------------------------------------- Glory
+
+const GLORY_GAMES_KEPT = 2000;
+
+function readBody(req: http.IncomingMessage, limit: number): Promise<string> {
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on("data", (c: Buffer) => {
+      size += c.length;
+      if (size > limit) {
+        reject(new Error("body too large"));
+        req.destroy();
+        return;
+      }
+      chunks.push(c);
+    });
+    req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    req.on("error", reject);
+  });
+}
+
+// Only the game server may report results: it calls this service directly on
+// localhost with its API key. Browsers reach this service only through the
+// dev server's /local-api proxy, which adds X-Forwarded-For, so anything
+// carrying that header came from a browser and is refused.
+function fromGameServer(req: http.IncomingMessage): boolean {
+  if (req.headers["x-forwarded-for"] !== undefined) return false;
+  const expected = process.env.API_KEY;
+  return expected === undefined || req.headers["x-api-key"] === expected;
+}
+
+type ArchivedPlayer = {
+  persistentID?: string | null;
+  stats?: { glory?: { total?: unknown; win?: unknown } } | null;
+};
+type ArchivedRecord = {
+  info?: {
+    gameID?: string;
+    config?: { gameType?: string };
+    players?: ArchivedPlayer[];
+  };
+};
+
+// The game server archives every finished match here (src/server/Archive.ts
+// posts to <jwtIssuer>/game/<id>). Adds each Discord account's Glory.
+async function archiveGame(
+  gameID: string,
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+) {
+  if (!fromGameServer(req)) return sendJson(res, 403, { error: "forbidden" });
+  const record = JSON.parse(
+    await readBody(req, 64 * 1024 * 1024),
+  ) as ArchivedRecord;
+  const info = record.info;
+  store.glory ??= {};
+  store.gloryGames ??= [];
+  // Solo games run entirely on the player's own computer, so they don't count.
+  if (
+    info?.config?.gameType === "Singleplayer" ||
+    store.gloryGames.includes(gameID)
+  ) {
+    return sendJson(res, 200, { ok: true, counted: 0 });
+  }
+  let counted = 0;
+  for (const p of info?.players ?? []) {
+    const user = p.persistentID ? store.users[p.persistentID] : undefined;
+    const g = p.stats?.glory;
+    if (user === undefined || g === undefined) continue;
+    const total = Number(g.total);
+    if (!Number.isFinite(total) || total < 0) continue;
+    const entry = (store.glory[user.id] ??= {
+      total: 0,
+      matches: 0,
+      wins: 0,
+      lastMatchAt: 0,
+    });
+    entry.total += Math.round(total);
+    entry.matches += 1;
+    if (Number(g.win) > 0) entry.wins += 1;
+    entry.lastMatchAt = Date.now();
+    counted++;
+  }
+  store.gloryGames.push(gameID);
+  if (store.gloryGames.length > GLORY_GAMES_KEPT) {
+    store.gloryGames.splice(0, store.gloryGames.length - GLORY_GAMES_KEPT);
+  }
+  saveStore();
+  if (counted > 0)
+    console.log(`Glory: counted ${counted} player(s) from ${gameID}`);
+  return sendJson(res, 200, { ok: true, counted });
+}
+
+function gloryLeaderboard() {
+  const rows = Object.entries(store.glory ?? {})
+    .map(([id, g]) => ({ user: store.users[id], g }))
+    .filter((r) => r.user !== undefined && r.g.total > 0)
+    .sort(
+      (a, b) =>
+        b.g.total - a.g.total ||
+        b.g.wins - a.g.wins ||
+        a.user!.username.localeCompare(b.user!.username),
+    )
+    .slice(0, 100);
+  return {
+    players: rows.map((r, i) => ({
+      rank: i + 1,
+      publicId: r.user!.publicId,
+      name: r.user!.username,
+      discordId: r.user!.discord.id,
+      avatar: r.user!.discord.avatar,
+      glory: r.g.total,
+      matches: r.g.matches,
+      wins: r.g.wins,
+    })),
+  };
+}
+
 // ---------------------------------------------------------------- server
 
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url ?? "/", "http://localhost");
     const route = `${req.method} ${url.pathname.replace(/\/+$/, "") || "/"}`;
+    const gameMatch = /^POST \/game\/([A-Za-z0-9_-]{1,64})$/.exec(route);
+    if (gameMatch) return await archiveGame(gameMatch[1], req, res);
     switch (route) {
+      case "GET /glory/leaderboard":
+        return sendJson(res, 200, gloryLeaderboard());
       case "GET /auth/login/discord":
         return startDiscordLogin(url, res);
       case "GET /auth/callback/discord":

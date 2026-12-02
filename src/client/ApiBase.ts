@@ -14,9 +14,16 @@ export function getApiBase() {
     }
     // The local Discord login service (local-auth/server.ts), reached through
     // the dev server so it works from any address the game is opened at.
-    return (
-      localStorage.getItem("apiHost") ?? `${window.location.origin}/local-api`
-    );
+    const apiHost =
+      typeof localStorage === "undefined"
+        ? null
+        : localStorage.getItem("apiHost");
+    if (apiHost !== null) return apiHost;
+    // Outside a browser (tests, tooling) there is no page origin to proxy
+    // through, so talk to the service directly.
+    return typeof window === "undefined"
+      ? "http://localhost:8787"
+      : `${window.location.origin}/local-api`;
   }
 
   return `https://api.${domainname}`;

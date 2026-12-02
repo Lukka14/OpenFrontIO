@@ -161,6 +161,20 @@ function toBigInt(v: unknown): bigint {
   throw new ZbEncodeError(`not a bigint-valued stat: ${String(v)}`);
 }
 
+// One player's Glory for a match and where it came from. `total` is the sum
+// of the parts minus `betrayals`, never below zero. See engine game/Glory.ts.
+export const GlorySchema = z.object({
+  total: zb.uint(),
+  win: zb.uint(),
+  place: zb.uint(),
+  territory: zb.uint(),
+  gold: zb.uint(),
+  population: zb.uint(),
+  conquests: zb.uint(),
+  betrayals: zb.uint(),
+});
+export type Glory = z.infer<typeof GlorySchema>;
+
 const AtLeastOneNumberSchema = BigIntStringSchema.array().min(1);
 export type AtLeastOneNumber = z.infer<typeof AtLeastOneNumberSchema>;
 
@@ -196,6 +210,13 @@ export const PlayerStatsSchema = z
     // so compact games index a smaller map). Last write wins: a player may
     // re-pick during the spawn phase.
     spawnTile: zb.uint().optional(),
+    // Glory (self-hosted points stat). Appended last for the zbin reason
+    // above. tileTicks / troopTicks are running sums of the player's tiles and
+    // troops over every tick they were alive: territory and population held,
+    // weighted by how long. `glory` is the match's award, set on setWinner.
+    tileTicks: BigIntStringSchema.optional(),
+    troopTicks: BigIntStringSchema.optional(),
+    glory: GlorySchema.optional(),
   })
   .optional();
 export type PlayerStats = z.infer<typeof PlayerStatsSchema>;

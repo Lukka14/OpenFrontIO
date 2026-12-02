@@ -97,6 +97,7 @@ import {
   PlayerIdentity,
   Unit,
 } from "./Game";
+import { computeGlory, isGloryHuman } from "./Glory";
 import { PlayerImpl } from "./PlayerImpl";
 import { RailNetwork } from "./RailNetwork";
 import {
@@ -644,6 +645,13 @@ export class GameImpl implements Game {
     if (this.viewResyncQueued) {
       this.viewResyncQueued = false;
       this.addViewResync();
+    }
+    // The match is over once someone has won: the world freezes for every
+    // client alike (so they stay in sync), and nothing more is simulated.
+    // Players can still look around the map. A cancelled match (no winner)
+    // is unaffected.
+    if (this._winner !== null) {
+      return this.updates;
     }
     this.execs.forEach((e) => {
       if (
@@ -1308,6 +1316,16 @@ export class GameImpl implements Game {
         if (held > longest) longest = held;
       }
       this.stats().recordAlliancesAtEnd(player, standing.length, longest);
+    }
+    // Glory is awarded only for a match that was won, not a cancelled one.
+    if (winner !== null) {
+      const glory = computeGlory({
+        humans: this.players().filter(isGloryHuman),
+        winner,
+        landTiles: this.numLandTiles(),
+        stats: (p) => this.stats().getPlayerStats(p),
+      });
+      for (const [player, g] of glory) this.stats().recordGlory(player, g);
     }
     this.addUpdate({
       type: GameUpdateType.Win,

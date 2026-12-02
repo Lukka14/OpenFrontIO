@@ -68,10 +68,10 @@ import {
 import { isDesktopShell } from "../../DesktopShell";
 import { COSMETICS_CHANGED } from "../../Experiments";
 import { gamePortal } from "../../GamePortal";
+import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import "../../components/ProfileShare";
 import "../../components/PurchaseButton";
 import "../../components/SteamWishlist";
-import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import { lobbyLevelBadge } from "../../LobbyRosterLevels";
 import type { MatchmakingMode } from "../../Matchmaking";
 import {
@@ -115,6 +115,7 @@ import {
   type EndScreenCard,
   winnerCard,
 } from "./EndScreenCard";
+import { GloryRow, gloryRows } from "./GloryBoard";
 import {
   type LoadoutItem,
   loadoutItems,
@@ -311,6 +312,13 @@ export class WinModal extends LitElement implements Controller {
   // A Win update has come: anything read of the account from now on may
   // already count this game.
   private gameOverSeen = false;
+  // Someone won: the match is frozen (GameImpl.executeNextTick), so the
+  // dialog can only be closed to look around, reopened, or left via Exit.
+  @state()
+  private matchOver = false;
+  @state()
+  private glory: GloryRow[] = [];
+  private gloryMe: string | null = null;
   // The account's progress as read while the game was on (init): what a
   // figure from the end starts from, and is kept as not including.
   private startAccount: { publicId: string; progress: Progress } | null = null;
@@ -379,6 +387,10 @@ export class WinModal extends LitElement implements Controller {
             ${this.renderStats()}
           </div>
           <div class="min-h-0 flex-1 overflow-y-auto px-3">
+            <glory-board
+              .rows=${this.glory}
+              .myClientID=${this.gloryMe}
+            ></glory-board>
             <end-card-section
               .mode=${this.endCardMode}
               .view=${this.endCardView}
@@ -429,9 +441,11 @@ export class WinModal extends LitElement implements Controller {
             }
             ${this.actionButton(
               "main",
-              this.game?.myPlayer()?.isAlive()
-                ? translateText("win_modal.keep")
-                : translateText("win_modal.spectate"),
+              this.matchOver
+                ? translateText("win_modal.close")
+                : this.game?.myPlayer()?.isAlive()
+                  ? translateText("win_modal.keep")
+                  : translateText("win_modal.spectate"),
               () => this.hide(),
               "keep",
             )}
@@ -453,6 +467,18 @@ export class WinModal extends LitElement implements Controller {
           </div>
         </div>
       </div>
+      ${
+        this.matchOver && !this.isVisible
+          ? html`<button
+              type="button"
+              data-win-action="reopen"
+              class="${HUD_BUTTON_MAIN} fixed top-16 left-1/2 z-[10010] -translate-x-1/2 px-5 shadow-lg"
+              @click=${() => void this.show()}
+            >
+              🏆 ${translateText("glory.open_results")}
+            </button>`
+          : nothing
+      }
       <legend-ceremony
         @legend-ceremony-closed=${this.onLegendCeremonyClosed}
       ></legend-ceremony>
@@ -1797,6 +1823,15 @@ export class WinModal extends LitElement implements Controller {
         void this.show();
       }
     });
+    const won = winUpdates.find((wu) => wu.winner !== undefined);
+    if (won !== undefined) {
+      this.matchOver = true;
+      this.gloryMe = this.game.myPlayer()?.clientID?.() ?? null;
+      this.glory = gloryRows(
+        won.allPlayersStats,
+        (id) => this.game.playerByClientID(id)?.displayName() ?? null,
+      );
+    }
     // After the vote, so a figure from the end has what was voted.
     if (winUpdates.length > 0) {
       void this.updateXp(true);

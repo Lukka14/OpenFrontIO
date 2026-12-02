@@ -3,7 +3,9 @@ import { html } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { BaseModal } from "./components/BaseModal";
 import "./components/leaderboard/LeaderboardClanTable";
+import "./components/leaderboard/LeaderboardGloryTable";
 import type { LeaderboardClanTable } from "./components/leaderboard/LeaderboardClanTable";
+import type { LeaderboardGloryTable } from "./components/leaderboard/LeaderboardGloryTable";
 import "./components/leaderboard/LeaderboardPlayerList";
 import type {
   LeaderboardPlayerList,
@@ -15,6 +17,7 @@ import { modalHeader } from "./components/ui/ModalHeader";
 import { translateText } from "./Utils";
 
 const TAB_KEYS = [
+  "glory",
   "players",
   "players2v2",
   "playersFfa",
@@ -49,6 +52,8 @@ export class LeaderboardModal extends BaseModal {
   private clanTable?: LeaderboardClanTable;
   @query("leaderboard-tribe-table")
   private tribeTable?: LeaderboardTribeTable;
+  @query("leaderboard-glory-table")
+  private gloryTable?: LeaderboardGloryTable;
 
   private loadToken = 0;
   private lastRankedType: PlayerLadder = RankedType.OneVOne;
@@ -56,6 +61,9 @@ export class LeaderboardModal extends BaseModal {
   protected modalConfig() {
     return {
       tabs: [
+        // First, so it's what the leaderboard opens on: it's the board this
+        // self-hosted server keeps (the others need OpenFront's hosted API).
+        { key: "glory", label: translateText("glory.tab") },
         {
           key: "players",
           label: translateText("leaderboard_modal.ranked_tab"),
@@ -85,6 +93,7 @@ export class LeaderboardModal extends BaseModal {
   private tabComponent(tab: string) {
     if (this.rankedTypeFor(tab) !== null) return this.playerList;
     if (tab === "clans") return this.clanTable;
+    if (tab === "glory") return this.gloryTable;
     return this.tribeTable;
   }
 
@@ -178,6 +187,9 @@ export class LeaderboardModal extends BaseModal {
   protected renderBody() {
     return html`
       <div class="flex-1 min-h-0 h-full">
+        <leaderboard-glory-table
+          class=${this.activeTab === "glory" ? "block h-full" : "hidden"}
+        ></leaderboard-glory-table>
         <leaderboard-player-list
           class=${
             this.rankedTypeFor(this.activeTab) !== null ? "h-full" : "hidden"
