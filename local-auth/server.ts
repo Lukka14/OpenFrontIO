@@ -20,6 +20,7 @@
 // vite.config.ts), so it works through a tunnel too. The game server calls it
 // directly on localhost:8787.
 
+import { gloryCheats } from "@openfront/engine-api/GloryRules";
 import { UserMeResponseSchema } from "@openfront/shared/ApiSchemas";
 import { uuidToBase64url } from "@openfront/shared/Base64";
 import crypto from "crypto";
@@ -490,7 +491,7 @@ type ArchivedPlayer = {
 type ArchivedRecord = {
   info?: {
     gameID?: string;
-    config?: { gameType?: string };
+    config?: { gameType?: string } & Parameters<typeof gloryCheats>[0];
     players?: ArchivedPlayer[];
   };
 };
@@ -509,11 +510,18 @@ async function archiveGame(
   const info = record.info;
   store.glory ??= {};
   store.gloryGames ??= [];
-  // Solo games run entirely on the player's own computer, so they don't count.
+  // Solo games run entirely on the player's own computer, and lobbies with
+  // cheat settings (infinite gold/troops, instant build, host cheats) make
+  // Glory meaningless: neither counts.
+  const cheats = gloryCheats(info?.config);
   if (
     info?.config?.gameType === "Singleplayer" ||
+    cheats.length > 0 ||
     store.gloryGames.includes(gameID)
   ) {
+    if (cheats.length > 0) {
+      console.log(`Glory: not counting ${gameID} (${cheats.join(", ")})`);
+    }
     return sendJson(res, 200, { ok: true, counted: 0 });
   }
   let counted = 0;

@@ -1,3 +1,4 @@
+import type { GloryCheat } from "@openfront/engine-api/GloryRules";
 import type { AllPlayersStats } from "@openfront/engine-api/Schemas";
 import type { Glory } from "@openfront/engine-api/StatsSchemas";
 import { html, LitElement, nothing } from "lit";
@@ -26,11 +27,11 @@ export function gloryRows(
 }
 
 const PARTS = [
-  "win",
   "place",
   "territory",
   "gold",
   "population",
+  "survival",
   "conquests",
 ] as const;
 
@@ -38,6 +39,8 @@ const PARTS = [
 export class GloryBoard extends LitElement {
   @property({ attribute: false }) rows: GloryRow[] = [];
   @property({ attribute: false }) myClientID: string | null = null;
+  // Cheat settings the match was played with: its Glory isn't saved.
+  @property({ attribute: false }) cheats: GloryCheat[] = [];
   @state() private expanded: string | null = null;
 
   createRenderRoot() {
@@ -59,6 +62,19 @@ export class GloryBoard extends LitElement {
         <ol class="flex flex-col gap-1">
           ${this.rows.map((r, i) => this.renderRow(r, i))}
         </ol>
+        ${
+          this.cheats.length > 0
+            ? html`<p
+                class="mt-2 rounded bg-red-500/10 px-2 py-1 text-xs text-red-300"
+              >
+                ${translateText("glory.not_saved_cheats", {
+                  settings: this.cheats
+                    .map((c) => translateText(`glory.cheat_${c}`))
+                    .join(", "),
+                })}
+              </p>`
+            : nothing
+        }
         <p class="mt-2 text-xs text-white/50">${translateText("glory.hint")}</p>
       </section>
     `;
@@ -101,10 +117,18 @@ export class GloryBoard extends LitElement {
           (k) => html`
             <div class="flex justify-between gap-2">
               <dt class="text-white/60">${translateText(`glory.part_${k}`)}</dt>
-              <dd class="tabular-nums">${g[k]}</dd>
+              <dd class="tabular-nums">${g[k] ?? 0}</dd>
             </div>
           `,
         )}
+        ${
+          g.win > 0
+            ? html`<div class="flex justify-between gap-2 text-amber-300">
+                <dt>${translateText("glory.part_win")}</dt>
+                <dd class="tabular-nums">+${g.win}</dd>
+              </div>`
+            : nothing
+        }
         ${
           g.betrayals > 0
             ? html`<div class="flex justify-between gap-2 text-red-300">

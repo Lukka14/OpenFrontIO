@@ -1,5 +1,6 @@
 import { GameType } from "@openfront/engine-api/game/GameTypes";
 import { GameUpdateType } from "@openfront/engine-api/game/GameUpdates";
+import { GloryCheat, gloryCheats } from "@openfront/engine-api/GloryRules";
 import type {
   AllPlayersStats,
   ClientID,
@@ -27,8 +28,8 @@ import {
   TUTORIAL_VIDEO_URL,
 } from "../../../client/Utils";
 import { fetchUserMeUncached, getUserMe, invalidateUserMe } from "../../Api";
-import { knownSignedOut, sessionUncertain, userAuth } from "../../Auth";
 import "../../components/CosmeticCard";
+import { knownSignedOut, sessionUncertain, userAuth } from "../../Auth";
 import {
   CARD_ITEM_GROUP,
   type CardItem,
@@ -38,6 +39,8 @@ import {
   buildPlayerCardView,
   type PlayerCardView,
 } from "../../components/card/PlayerCardModel";
+import "../../components/OfIcon";
+import "./EndCardSection";
 import {
   endScreenLookRows,
   type LookRow,
@@ -45,8 +48,6 @@ import {
   onSavedLooksChanged,
   savedLooks,
 } from "../../components/card/SavedLooks";
-import "../../components/OfIcon";
-import "./EndCardSection";
 import { cosmeticSelectionLabel } from "../../components/CosmeticPresentation";
 import {
   ffaRatingGameOf,
@@ -68,10 +69,10 @@ import {
 import { isDesktopShell } from "../../DesktopShell";
 import { COSMETICS_CHANGED } from "../../Experiments";
 import { gamePortal } from "../../GamePortal";
-import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import "../../components/ProfileShare";
 import "../../components/PurchaseButton";
 import "../../components/SteamWishlist";
+import { lobbyPublicGameType } from "../../LobbyPublicGameType";
 import { lobbyLevelBadge } from "../../LobbyRosterLevels";
 import type { MatchmakingMode } from "../../Matchmaking";
 import {
@@ -319,6 +320,7 @@ export class WinModal extends LitElement implements Controller {
   @state()
   private glory: GloryRow[] = [];
   private gloryMe: string | null = null;
+  private gloryCheatList: GloryCheat[] = [];
   // The account's progress as read while the game was on (init): what a
   // figure from the end starts from, and is kept as not including.
   private startAccount: { publicId: string; progress: Progress } | null = null;
@@ -390,6 +392,7 @@ export class WinModal extends LitElement implements Controller {
             <glory-board
               .rows=${this.glory}
               .myClientID=${this.gloryMe}
+              .cheats=${this.gloryCheatList}
             ></glory-board>
             <end-card-section
               .mode=${this.endCardMode}
@@ -1827,6 +1830,7 @@ export class WinModal extends LitElement implements Controller {
     if (won !== undefined) {
       this.matchOver = true;
       this.gloryMe = this.game.myPlayer()?.clientID?.() ?? null;
+      this.gloryCheatList = gloryCheats(this.game.config?.()?.gameConfig?.());
       this.glory = gloryRows(
         won.allPlayersStats,
         (id) => this.game.playerByClientID(id)?.displayName() ?? null,

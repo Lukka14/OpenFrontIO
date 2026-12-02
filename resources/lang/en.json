@@ -1472,6 +1472,10 @@
     "one_minute_remaining": "One minute remaining!"
   },
   "glory": {
+    "cheat_hostCheats": "host cheats",
+    "cheat_infiniteGold": "infinite gold",
+    "cheat_infiniteTroops": "infinite troops",
+    "cheat_instantBuild": "instant build",
     "col_glory": "Glory",
     "col_matches": "Matches",
     "col_player": "Player",
@@ -1480,14 +1484,16 @@
     "hint": "Tap a player to see how their Glory was earned. Glory counts on the leaderboard in multiplayer matches for players signed in with Discord.",
     "load_failed": "Couldn't load the Glory leaderboard.",
     "match_title": "Glory earned this match",
+    "not_saved_cheats": "Not saved to the leaderboard: this lobby used {settings}.",
     "open_results": "Results",
     "part_betrayals": "Betrayals",
     "part_conquests": "Conquests",
     "part_gold": "Gold",
     "part_place": "Placement",
     "part_population": "Population",
+    "part_survival": "Survival",
     "part_territory": "Territory",
-    "part_win": "Victory",
+    "part_win": "Victory (×2)",
     "tab": "Glory"
   },
   "graphics_setting": {

@@ -7,10 +7,9 @@ import {
   GOLD_INDEX_WAR,
   GOLD_INDEX_WORK,
   Glory,
-  PLAYER_INDEX_BOT,
   PLAYER_INDEX_HUMAN,
-  PLAYER_INDEX_NATION,
   PlayerStats,
+  TILE_INDEX_PEAK,
 } from "@openfront/engine-api/StatsSchemas";
 import { Player } from "./Game";
 
@@ -22,35 +21,46 @@ import { Player } from "./Game";
 // correctly rounded, unlike Math.log / Math.pow), rounded to integers.
 //
 // Parts (humans who spawned only; bots and nations get none):
-//   win         winning player, or every member of the winning team
-//   place       finishing place among humans, best = full points
-//   territory   share of the map held, times minutes held
-//   gold        all gold earned (not donations received), diminishing
+//   place       finishing place among humans, best = full points, scaled up
+//               with the number of humans (a 20-player match is worth more)
+//   territory   share of the map held x minutes held, plus the peak share
+//   gold        gold earned (not donations received), diminishing
 //   population  troops held over time, diminishing
-//   conquests   players, nations and bots eliminated
+//   survival    minutes alive
+//   conquests   human players eliminated (nations and bots give nothing)
 //   betrayals   subtracted for every alliance broken
-// win and place are scaled up with the number of human opponents, so winning
-// a 20-player match is worth more than winning a 3-player one.
+// Winning (as the player, or on the winning team) doubles the total: `win`
+// is the amount the doubling added.
+//
+// Long and rich matches are meant to pay more. Parts still have soft caps:
+// past the cap a part keeps growing, but only by the square root of the
+// excess, so no single part runs away with the total.
 
 const TICKS_PER_MINUTE = 600; // 10 ticks a second (GameImpl.elapsedGameSeconds)
 
 export const GLORY = {
-  WIN: 100,
+  WIN_MULTIPLIER: 2,
   PLACE_MAX: 50,
   TERRITORY_PER_SHARE_MINUTE: 25, // 10% of the map for 20 minutes = 2 -> 50
-  TERRITORY_MAX: 150,
-  GOLD_SCALE: 2.5, // 1M gold -> 25, 5M -> 56
-  GOLD_MAX: 80,
+  TERRITORY_PEAK: 100, // x peak share of the map: 30% at your best -> 30
+  TERRITORY_SOFT_CAP: 300,
+  GOLD_SCALE: 2.5, // 1M gold -> 25, 5M -> 56, 100M -> 250
+  GOLD_SOFT_CAP: 300,
   POPULATION_SCALE: 0.6, // 500k troops for 20 minutes -> 60
-  POPULATION_MAX: 75,
-  CONQUEST_HUMAN: 15,
-  CONQUEST_NATION: 5,
-  CONQUEST_BOT: 1,
-  CONQUESTS_MAX: 100,
+  POPULATION_SOFT_CAP: 300,
+  SURVIVAL_PER_MINUTE: 2,
+  SURVIVAL_SOFT_CAP: 120,
+  CONQUEST_PLAYER: 20,
+  CONQUESTS_SOFT_CAP: 100,
   BETRAYAL: 10,
 } as const;
 
 const n = (v: bigint | undefined): number => (v === undefined ? 0 : Number(v));
+
+/** Up to `cap` as is; past it, only the square root of the excess is added. */
+export function softCap(value: number, cap: number): number {
+  return Math.round(value <= cap ? value : cap + Math.sqrt(value - cap));
+}
 
 function goldEarned(s: NonNullable<PlayerStats>): number {
   const g = s.gold ?? [];
@@ -114,8 +124,6 @@ export function computeGlory(input: GloryInputs): Map<Player, Glory> {
   for (const p of humans) {
     const s = stats(p) ?? {};
 
-    const win = isWinner(p) ? Math.round(GLORY.WIN * scale) : 0;
-
     const place =
       count < 2
         ? 0
@@ -125,39 +133,45 @@ export function computeGlory(input: GloryInputs): Map<Player, Glory> {
           );
 
     const shareMinutes = n(s.tileTicks) / land / TICKS_PER_MINUTE;
-    const territory = Math.min(
-      GLORY.TERRITORY_MAX,
-      Math.round(GLORY.TERRITORY_PER_SHARE_MINUTE * shareMinutes),
+    const peakShare = Math.min(1, n(s.tiles?.[TILE_INDEX_PEAK]) / land);
+    const territory = softCap(
+      GLORY.TERRITORY_PER_SHARE_MINUTE * shareMinutes +
+        GLORY.TERRITORY_PEAK * peakShare,
+      GLORY.TERRITORY_SOFT_CAP,
     );
 
-    const gold = Math.min(
-      GLORY.GOLD_MAX,
-      Math.round(GLORY.GOLD_SCALE * Math.sqrt(goldEarned(s) / 10_000)),
+    const gold = softCap(
+      GLORY.GOLD_SCALE * Math.sqrt(goldEarned(s) / 10_000),
+      GLORY.GOLD_SOFT_CAP,
     );
 
     // Troop-minutes, in thousands.
     const troopMinutesK = n(s.troopTicks) / TICKS_PER_MINUTE / 1000;
-    const population = Math.min(
-      GLORY.POPULATION_MAX,
-      Math.round(GLORY.POPULATION_SCALE * Math.sqrt(troopMinutesK)),
+    const population = softCap(
+      GLORY.POPULATION_SCALE * Math.sqrt(troopMinutesK),
+      GLORY.POPULATION_SOFT_CAP,
     );
 
-    const c = s.conquests ?? [];
-    const conquests = Math.min(
-      GLORY.CONQUESTS_MAX,
-      n(c[PLAYER_INDEX_HUMAN]) * GLORY.CONQUEST_HUMAN +
-        n(c[PLAYER_INDEX_NATION]) * GLORY.CONQUEST_NATION +
-        n(c[PLAYER_INDEX_BOT]) * GLORY.CONQUEST_BOT,
+    const conquests = softCap(
+      n(s.conquests?.[PLAYER_INDEX_HUMAN]) * GLORY.CONQUEST_PLAYER,
+      GLORY.CONQUESTS_SOFT_CAP,
+    );
+
+    const survival = softCap(
+      (GLORY.SURVIVAL_PER_MINUTE * n(s.aliveTicks)) / TICKS_PER_MINUTE,
+      GLORY.SURVIVAL_SOFT_CAP,
     );
 
     const betrayals = n(s.betrayals) * GLORY.BETRAYAL;
 
-    const total = Math.max(
+    const earned = Math.max(
       0,
-      win + place + territory + gold + population + conquests - betrayals,
+      place + territory + gold + population + survival + conquests - betrayals,
     );
+    // The bonus a win adds: the doubling of everything else.
+    const win = isWinner(p) ? earned * (GLORY.WIN_MULTIPLIER - 1) : 0;
     out.set(p, {
-      total,
+      total: earned + win,
       win,
       place,
       territory,
@@ -165,6 +179,7 @@ export function computeGlory(input: GloryInputs): Map<Player, Glory> {
       population,
       conquests,
       betrayals,
+      survival,
     });
   }
   return out;

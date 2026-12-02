@@ -172,6 +172,7 @@ export const GlorySchema = z.object({
   population: zb.uint(),
   conquests: zb.uint(),
   betrayals: zb.uint(),
+  survival: zb.uint(),
 });
 export type Glory = z.infer<typeof GlorySchema>;
 
@@ -217,6 +218,8 @@ export const PlayerStatsSchema = z
     tileTicks: BigIntStringSchema.optional(),
     troopTicks: BigIntStringSchema.optional(),
     glory: GlorySchema.optional(),
+    // Ticks the player was alive (and spawned): Glory's survival part.
+    aliveTicks: BigIntStringSchema.optional(),
   })
   .optional();
 export type PlayerStats = z.infer<typeof PlayerStatsSchema>;

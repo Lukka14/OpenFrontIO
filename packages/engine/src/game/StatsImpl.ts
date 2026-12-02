@@ -477,6 +477,7 @@ export class StatsImpl implements Stats {
     // (clientID above), so this is at most a few hundred BigInt adds a tick.
     p.tileTicks = (p.tileTicks ?? 0n) + _bigint(tiles);
     p.troopTicks = (p.troopTicks ?? 0n) + _bigint(troops);
+    p.aliveTicks = (p.aliveTicks ?? 0n) + 1n;
 
     let cache = _sampleCache.get(p);
     if (cache === undefined) {
@@ -640,6 +641,7 @@ const LivePlayerStats = z
     tileTicks: z.bigint().optional(),
     troopTicks: z.bigint().optional(),
     glory: GlorySchema.optional(),
+    aliveTicks: z.bigint().optional(),
   })
   .optional();
 
