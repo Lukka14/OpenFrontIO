@@ -1,0 +1,44 @@
+# Deploys main to the oracle server on every push.
+#
+# The SSH key in ORACLE_DEPLOY_KEY is accepted by the server only to run
+# deploy/deploy.sh (a forced command in ~/.ssh/authorized_keys), so it can't
+# be used to log in. Repo secrets:
+#   ORACLE_HOST         server address
+#   ORACLE_DEPLOY_KEY   private half of the deploy key
+#   ORACLE_KNOWN_HOSTS  the server's SSH host key, so the connection is verified
+name: Deploy to oracle
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# One deploy at a time; a newer push waits for the running one.
+concurrency:
+  group: deploy-oracle
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    # Never run in other people's forks of this repo.
+    if: github.repository == 'Lukka14/OpenFrontIO'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Deploy over SSH
+        env:
+          SSH_KEY: ${{ secrets.ORACLE_DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ORACLE_KNOWN_HOSTS }}
+          HOST: ${{ secrets.ORACLE_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=yes \
+              -o ServerAliveInterval=30 \
+              "ubuntu@$HOST"

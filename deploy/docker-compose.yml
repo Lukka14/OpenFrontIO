@@ -1,0 +1,32 @@
+# Self-hosted OpenFront. On the server this repo is checked out at
+# ~/openfront/app, and the files that must never be in git live one level up:
+#
+#   ~/openfront/openfront.env    game settings + private keys (see openfront.env.example)
+#   ~/openfront/local-auth.env   Discord app ID/secret (see local-auth/example.env)
+#   ~/openfront/auth-data/       player accounts, sessions, token signing key
+#
+# Started by deploy/deploy.sh.
+name: openfront
+
+services:
+  openfront:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: openfront-selfhost:latest
+    restart: unless-stopped
+    env_file: ../../openfront.env
+    environment:
+      GIT_COMMIT: ${GIT_COMMIT:-DEV}
+    volumes:
+      - ../../auth-data:/app/local-auth/data
+      - ../../local-auth.env:/app/local-auth/.env:ro
+    # Only nginx on the same machine talks to the game.
+    ports:
+      - "127.0.0.1:9000:9000"
+    mem_limit: 2g
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "3"

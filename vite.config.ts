@@ -564,6 +564,11 @@ export default defineConfig(({ mode }) => {
       port: 9000,
       strictPort: true,
       host: process.env.VITE_HOST === "lan",
+      // Extra hostnames the dev server answers to when it sits behind a
+      // reverse proxy, e.g. VITE_ALLOWED_HOSTS=mygame.duckdns.org
+      allowedHosts: process.env.VITE_ALLOWED_HOSTS
+        ? process.env.VITE_ALLOWED_HOSTS.split(",").map((h) => h.trim())
+        : undefined,
       // Automatically open the browser when the server starts
       open: process.env.SKIP_BROWSER_OPEN !== "true",
       proxy: {
@@ -588,6 +593,14 @@ export default defineConfig(({ mode }) => {
           changeOrigin: true,
           bypass: (req) => devGameHtmlBypass(req),
           rewrite: (path) => path.replace(/^\/w1/, ""),
+        },
+        // Local Discord login service (local-auth/server.ts). Same-origin so
+        // its refresh cookie works for friends joining through a tunnel.
+        "/local-api": {
+          target: "http://localhost:8787",
+          changeOrigin: true,
+          xfwd: true,
+          rewrite: (path) => path.replace(/^\/local-api/, ""),
         },
         // API proxies
         "/api": {

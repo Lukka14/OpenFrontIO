@@ -12,7 +12,11 @@ export function getApiBase() {
     if (apiDomain) {
       return `https://${apiDomain}`;
     }
-    return localStorage.getItem("apiHost") ?? "http://localhost:8787";
+    // The local Discord login service (local-auth/server.ts), reached through
+    // the dev server so it works from any address the game is opened at.
+    return (
+      localStorage.getItem("apiHost") ?? `${window.location.origin}/local-api`
+    );
   }
 
   return `https://api.${domainname}`;
