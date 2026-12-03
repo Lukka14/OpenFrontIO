@@ -35,3 +35,25 @@ None of these except `app/` are in git, so a deploy never touches them.
    `deploy/Jenkinsfile`), and let Jenkins run the script as the server user:
    `jenkins ALL=(<user>) NOPASSWD: /home/<user>/openfront/app/deploy/deploy.sh`
    in `/etc/sudoers.d/jenkins-openfront-deploy`.
+
+## Running games on your PC instead
+
+The website always stays on the VPS, but the multiplayer games can run on
+your own PC (`src/server/GameHostSwitch.ts`):
+
+1. On the PC, in this repo at the same commit as the website, run
+   `powershell -ExecutionPolicy Bypass -File deploy\pc-host.ps1`. It starts
+   the game server and an SSH tunnel to the VPS (`ssh oracle`); leave the
+   window open.
+2. On the website, open **Account**: admins see a **Game server** card.
+   Pick **My PC**. New games and lobbies move there within a few seconds;
+   games already running finish where they are.
+3. Ctrl+C in that window stops it. If the PC stops answering, the website
+   sends players to the VPS by itself.
+
+Admins are listed by Discord user ID in `ADMIN_DISCORD_IDS` (comma-separated)
+in `~/openfront/openfront.env`; redeploy after changing it.
+
+The container uses the host network so it can reach the tunnel on
+`127.0.0.1:13000-13002`. Keep ports 3000-3002 and 8787 blocked from outside
+in the VPS firewall: only nginx (port 9000 on 127.0.0.1) should face players.

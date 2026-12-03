@@ -80,6 +80,7 @@ import {
 import { steamSDK } from "./SteamSDK";
 import { playerProfileUrl } from "./utilities/PlayerProfileUrl";
 import { currentPagePath, translateText } from "./Utils";
+import "./components/GameHostAdmin";
 
 // Each login refusal says its own thing. Sharing one string was fine while
 // email_exists was the only recognised result; a player refused because their
@@ -409,6 +410,7 @@ export class AccountModal extends BaseModal {
           </div>
           ${this.renderCreatorCodePanel()}
         </div>
+        <game-host-admin></game-host-admin>
       </div>
     `;
   }

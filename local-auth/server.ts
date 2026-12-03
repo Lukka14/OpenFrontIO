@@ -10,6 +10,7 @@
 //   POST /auth/logout, /revoke   -> ends the session
 //   GET  /.well-known/jwks.json  -> public key the game server verifies JWTs with
 //   GET  /users/@me              -> the signed-in player's profile
+//   GET/PUT /admin/game-host      -> admins: run games on the VPS or the PC
 //
 // Every Discord-signed-in player is reported as usernameStatus "premium" with
 // their Discord name as a bare account name. That is exactly what the game
@@ -37,6 +38,14 @@ import {
 import path from "path";
 import { fileURLToPath } from "url";
 import { profanityMatcher } from "../src/server/Censor";
+import {
+  activeGameHost,
+  gameHostFile,
+  isGameHost,
+  isGameHostUp,
+  readGameHostChoice,
+  writeGameHostChoice,
+} from "../src/server/GameHostSwitch";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.join(HERE, "data");
@@ -66,6 +75,15 @@ const PUBLIC_URLS = (process.env.PUBLIC_URLS ?? "http://localhost:9000")
   .filter((u) => u.length > 0);
 
 const discordConfigured = CLIENT_ID !== "" && CLIENT_SECRET !== "";
+
+// Discord user IDs (not names: those can change) of the server's admins,
+// comma-separated. Admins can move games between the VPS and the PC.
+const ADMIN_DISCORD_IDS = new Set(
+  (process.env.ADMIN_DISCORD_IDS ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter((id) => id.length > 0),
+);
 
 // ---------------------------------------------------------------- storage
 
@@ -658,6 +676,48 @@ function gloryLeaderboard() {
   };
 }
 
+// ---------------------------------------------------------------- admin
+
+function isAdmin(user: StoredUser): boolean {
+  return ADMIN_DISCORD_IDS.has(user.discord.id);
+}
+
+const GAME_HOST_FILE = gameHostFile(DATA_DIR);
+
+async function gameHostStatus() {
+  const choice = readGameHostChoice(GAME_HOST_FILE);
+  const [vpsUp, pcUp] = await Promise.all([
+    isGameHostUp("vps"),
+    isGameHostUp("pc"),
+  ]);
+  return {
+    choice,
+    active: activeGameHost(choice, pcUp),
+    hosts: { vps: { up: vpsUp }, pc: { up: pcUp } },
+  };
+}
+
+async function gameHostRoute(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+) {
+  const user = await userFromBearer(req);
+  if (!user) return sendJson(res, 401, { error: "unauthorized" });
+  if (!isAdmin(user)) return sendJson(res, 403, { error: "forbidden" });
+  if (req.method === "PUT") {
+    let host: unknown;
+    try {
+      host = (JSON.parse(await readBody(req, 1024)) as { host?: unknown }).host;
+    } catch {
+      return sendJson(res, 400, { error: "bad request" });
+    }
+    if (!isGameHost(host)) return sendJson(res, 400, { error: "bad host" });
+    writeGameHostChoice(GAME_HOST_FILE, host);
+    console.log(`[game-host] ${displayName(user)} chose the ${host}`);
+  }
+  return sendJson(res, 200, await gameHostStatus());
+}
+
 // ---------------------------------------------------------------- server
 
 const server = http.createServer(async (req, res) => {
@@ -703,6 +763,9 @@ const server = http.createServer(async (req, res) => {
           { "Set-Cookie": sessionCookie("", requestOrigin(req), 0) },
         );
       }
+      case "GET /admin/game-host":
+      case "PUT /admin/game-host":
+        return await gameHostRoute(req, res);
       case "GET /.well-known/jwks.json":
         return sendJson(res, 200, { keys: [keys.publicJwk] });
       case "PUT /users/@me/username":
@@ -724,6 +787,7 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, () => {
   console.log(`Local auth service on http://localhost:${PORT}`);
+  console.log(`Admins (ADMIN_DISCORD_IDS): ${ADMIN_DISCORD_IDS.size}`);
   console.log(
     discordConfigured
       ? `Discord sign-in enabled for: ${PUBLIC_URLS.join(", ")}`

@@ -25,9 +25,13 @@ services:
     volumes:
       - ../../auth-data:/app/local-auth/data
       - ../../local-auth.env:/app/local-auth/.env:ro
-    # Only nginx on the same machine talks to the game.
-    ports:
-      - "127.0.0.1:9000:9000"
+    # Host network, so the website can reach the PC's game server through
+    # the SSH tunnel deploy/pc-host.ps1 opens (VPS 127.0.0.1:13000-13002).
+    # The website listens on 127.0.0.1:9000 only, for nginx; the game ports
+    # (3000-3002, 8787) are blocked from outside by the VPS firewall.
+    network_mode: host
+    environment:
+      VITE_HOST: 127.0.0.1
     mem_limit: 2g
     logging:
       driver: json-file

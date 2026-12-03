@@ -9,9 +9,14 @@ import http from "http";
 import { lookup as lookupMime } from "mrmime";
 import path from "path";
 import { fileURLToPath } from "url";
-import { defineConfig, loadEnv, type Plugin } from "vite";
+import { defineConfig, loadEnv, type Plugin, type ProxyOptions } from "vite";
 import { createHtmlPlugin } from "vite-plugin-html";
 import { configDefaults } from "vitest/config";
+import {
+  GameHostRouter,
+  gameHostFile,
+  MASTER_PORT,
+} from "./src/server/GameHostSwitch";
 import {
   buildPublicAssetManifest,
   copyRootPublicFiles,
@@ -26,6 +31,63 @@ import {
 // Vite already handles these, but its good practice to define them explicitly
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+// OpenPlus: the game server runs on the VPS or on the owner's PC (see
+// src/server/GameHostSwitch.ts). Every game-server proxy below asks this
+// router where to send each new connection.
+const lobbySockets = new Set<import("net").Socket>();
+const gameHost = new GameHostRouter(
+  gameHostFile(path.join(__dirname, "local-auth", "data")),
+  () => {
+    // Homepages keep one lobby-list socket open: drop them so they reconnect
+    // to the new machine and list its lobbies. Running games keep their
+    // connections.
+    for (const s of lobbySockets) s.destroy();
+    lobbySockets.clear();
+  },
+);
+function gameHostTarget(basePort: number, scheme: "ws" | "http"): string {
+  const host = gameHost.active() === "pc" ? "127.0.0.1" : "localhost";
+  return `${scheme}://${host}:${gameHost.port(basePort)}`;
+}
+type ProxyServerLike = {
+  web: (...args: unknown[]) => void;
+  ws: (...args: unknown[]) => void;
+};
+/** Points a Vite proxy entry at the active game host, per request. */
+function viaGameHost(
+  basePort: number,
+  scheme: "ws" | "http",
+  track?: Set<import("net").Socket>,
+) {
+  const configure: NonNullable<ProxyOptions["configure"]> = (server) => {
+    const proxy = server as unknown as ProxyServerLike;
+    const web = proxy.web.bind(proxy);
+    const ws = proxy.ws.bind(proxy);
+    proxy.web = (req, res, opts) =>
+      web(req, res, {
+        ...(opts as object),
+        target: gameHostTarget(basePort, scheme),
+      });
+    proxy.ws = (req, socket, head) => {
+      const s = socket as import("net").Socket;
+      if (track) {
+        track.add(s);
+        s.once("close", () => track.delete(s));
+      }
+      ws(req, socket, head, { target: gameHostTarget(basePort, scheme) });
+    };
+  };
+  return configure;
+}
+function gameHostPlugin(): Plugin {
+  return {
+    name: "openplus-game-host",
+    configureServer() {
+      gameHost.start();
+    },
+  };
+}
 
 const clientForksTests = [
   "tests/client/ApexNavigation.test.ts",
@@ -226,10 +288,12 @@ function randomWorkerCreateProxy(numWorkers: number): Plugin {
         if (req.method !== "POST") return next();
         const path = (req.url ?? "").split("?")[0];
         if (!RANDOM_WORKER_PATHS.includes(path)) return next();
-        const port = 3001 + Math.floor(Math.random() * numWorkers);
+        const port = gameHost.port(
+          MASTER_PORT + 1 + Math.floor(Math.random() * numWorkers),
+        );
         const proxyReq = http.request(
           {
-            host: "localhost",
+            host: gameHost.active() === "pc" ? "127.0.0.1" : "localhost",
             port,
             path,
             method: "POST",
@@ -495,6 +559,7 @@ export default defineConfig(({ mode }) => {
             serveRootPublicDir(getPublicDir(resourcesDir)),
             serveProprietaryDir(proprietaryDir, resourcesDir),
             randomWorkerCreateProxy(devNumWorkers),
+            gameHostPlugin(),
             steamLinkAliasRedirect(),
           ]
         : []),
@@ -567,7 +632,14 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 9000,
       strictPort: true,
-      host: process.env.VITE_HOST === "lan",
+      // "lan": every interface. An address (e.g. 127.0.0.1, which the VPS
+      // container uses on the host network): only that one.
+      host:
+        process.env.VITE_HOST === "lan"
+          ? true
+          : process.env.VITE_HOST && /^[0-9.:]+$/.test(process.env.VITE_HOST)
+            ? process.env.VITE_HOST
+            : false,
       // Extra hostnames the dev server answers to when it sits behind a
       // reverse proxy, e.g. VITE_ALLOWED_HOSTS=mygame.duckdns.org
       allowedHosts: process.env.VITE_ALLOWED_HOSTS
@@ -580,6 +652,7 @@ export default defineConfig(({ mode }) => {
           target: "ws://localhost:3000",
           ws: true,
           changeOrigin: true,
+          configure: viaGameHost(3000, "ws", lobbySockets),
         },
         // Worker proxies
         "/w0": {
@@ -587,6 +660,7 @@ export default defineConfig(({ mode }) => {
           ws: true,
           secure: false,
           changeOrigin: true,
+          configure: viaGameHost(3001, "ws"),
           bypass: (req) => devGameHtmlBypass(req),
           rewrite: (path) => path.replace(/^\/w0/, ""),
         },
@@ -595,6 +669,7 @@ export default defineConfig(({ mode }) => {
           ws: true,
           secure: false,
           changeOrigin: true,
+          configure: viaGameHost(3002, "ws"),
           bypass: (req) => devGameHtmlBypass(req),
           rewrite: (path) => path.replace(/^\/w1/, ""),
         },
@@ -611,6 +686,7 @@ export default defineConfig(({ mode }) => {
           target: "http://localhost:3000",
           changeOrigin: true,
           secure: false,
+          configure: viaGameHost(3000, "http"),
         },
       },
     },

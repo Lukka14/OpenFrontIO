@@ -1427,6 +1427,18 @@
     "performance": "Low performance",
     "performance_description": "Your device is struggling to keep up with the game. Try lowering your graphics settings."
   },
+  "game_host": {
+    "desc": "Choose which machine runs multiplayer games. The website itself always stays on the VPS.",
+    "error": "Couldn't reach the server. Try again.",
+    "note": "Games already running keep going on their machine. Players on the main menu are moved to the new one within a few seconds.",
+    "now": "New games run on: {host}",
+    "offline": "Offline",
+    "online": "Online",
+    "pc": "My PC",
+    "pc_fallback": "Your PC isn't answering, so games run on the VPS until it is. Start deploy/pc-host.ps1 on your PC.",
+    "title": "Admin · Game server",
+    "vps": "VPS"
+  },
   "game_info_modal": {
     "all_gold": "All gold",
     "atoms": "Atoms",
