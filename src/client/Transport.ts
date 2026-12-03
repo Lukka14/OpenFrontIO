@@ -434,14 +434,19 @@ export class Transport {
 
   private startPing() {
     if (this.isLocal) return;
-    this.pingInterval ??= window.setInterval(() => {
+    const ping = () => {
       if (this.socket !== null && this.socket.readyState === WebSocket.OPEN) {
         this.sendMsg({
           type: "ping",
           sentAt: Math.floor(performance.now()),
         } satisfies ClientPingMessage);
       }
-    }, 5 * 1000);
+    };
+    if (this.pingInterval === null) {
+      // One right away, so the ping display has a number before 5 seconds.
+      ping();
+      this.pingInterval = window.setInterval(ping, 5 * 1000);
+    }
   }
 
   private stopPing() {

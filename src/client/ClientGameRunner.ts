@@ -37,6 +37,7 @@ import { ClientEnv } from "../client/ClientEnv";
 import { exitGame, reloadForUpdate, translateText } from "../client/Utils";
 import { rememberAdmitted } from "./AdmittedLobbies";
 import { clearSavedLooks } from "./components/card/SavedLooks";
+import { PingMeasuredEvent } from "./components/NetStatsDisplay";
 import { MapLayerController } from "./controllers/MapLayerController";
 import { cancelPendingResume, setGameInProgress } from "./Cosmetics";
 import { isDesktopShell } from "./DesktopShell";
@@ -1357,6 +1358,7 @@ export class ClientGameRunner {
         const now = performance.now();
         const roundTrip = Math.floor(now) - message.sentAt;
         this.metrics?.recordRoundTrip(roundTrip);
+        this.eventBus.emit(new PingMeasuredEvent(roundTrip));
         this.updateHealth();
         this.health.recordRoundTrip(roundTrip, now);
         this.updateHealth();

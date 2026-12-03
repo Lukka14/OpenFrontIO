@@ -41,10 +41,10 @@ None of these except `app/` are in git, so a deploy never touches them.
 The website always stays on the VPS, but the multiplayer games can run on
 your own PC (`src/server/GameHostSwitch.ts`):
 
-1. On the PC, in this repo at the same commit as the website, run
-   `powershell -ExecutionPolicy Bypass -File deploy\pc-host.ps1`. It starts
-   the game server and an SSH tunnel to the VPS (`ssh oracle`); leave the
-   window open.
+1. On the PC, in this repo at the same commit as the website, double-click
+   `start-pc-server.cmd` in the repo folder (or run `npm run pc-host`). It
+   starts the game server and an SSH tunnel to the VPS (`ssh oracle`); leave
+   the window open.
 2. On the website, open **Account**: admins see a **Game server** card.
    Pick **My PC**. New games and lobbies move there within a few seconds;
    games already running finish where they are.

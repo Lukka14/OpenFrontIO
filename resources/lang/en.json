@@ -1435,7 +1435,7 @@
     "offline": "Offline",
     "online": "Online",
     "pc": "My PC",
-    "pc_fallback": "Your PC isn't answering, so games run on the VPS until it is. Start deploy/pc-host.ps1 on your PC.",
+    "pc_fallback": "Your PC isn't answering, so games run on the VPS until it is. Double-click start-pc-server.cmd on your PC.",
     "title": "Admin · Game server",
     "vps": "VPS"
   },
@@ -2585,6 +2585,10 @@
     "scenario_editor": "Scenario editor",
     "title": "Account menu",
     "view_account": "View account"
+  },
+  "net_stats": {
+    "fps": "FPS: {fps}",
+    "ping": "Ping: {ms} ms"
   },
   "new_lobby_prompt": {
     "confirm": "Start a new lobby? All players will be invited to join.",

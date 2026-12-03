@@ -19,6 +19,7 @@ import { UIState } from "../UIState";
 // The homepage loads it on demand, but the in-game instance (#game-settings)
 // is set up below, so it has to be defined by the time a game renders.
 import "../UserSettingModal";
+import { NetStatsDisplay } from "../components/NetStatsDisplay";
 import type { UserSettingModal } from "../UserSettingModal";
 import { UserSettings } from "../UserSettings";
 import { GameView } from "../view";
@@ -176,6 +177,14 @@ export function createRenderer(
     bountyPanel.view = view;
   } else {
     console.error("bounty panel not found");
+  }
+
+  // OpenPlus ping/FPS corner.
+  const netStats = document.querySelector("net-stats-display");
+  if (netStats instanceof NetStatsDisplay) {
+    netStats.eventBus = eventBus;
+  } else {
+    console.error("net stats display not found");
   }
 
   const newLobbyPrompt = document.querySelector(
@@ -401,6 +410,7 @@ export function createRenderer(
     onboardingOverlay,
     alertFrame,
     performanceOverlay,
+    ...(netStats instanceof NetStatsDisplay ? [netStats] : []),
   ];
 
   const singletonLayers = new Set<Controller>([
