@@ -4058,5 +4058,13 @@
     "you_won": "You Won!",
     "your_team": "Your team won!",
     "youtube_tutorial": "Need some help?"
+  },
+  "world_event_indicator": {
+    "ends_in": "ends in",
+    "gold_rush": "Gold rush",
+    "meteors": "Meteor shower",
+    "next": "Next event",
+    "plague": "Plague",
+    "starts_in": "starts in"
   }
 }

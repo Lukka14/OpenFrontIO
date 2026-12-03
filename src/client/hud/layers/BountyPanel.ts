@@ -7,7 +7,7 @@ import { customElement, state } from "lit/decorators.js";
 import { Controller } from "../../Controller";
 import type { MapRenderer } from "../../render/gl";
 import { TransformHandler } from "../../TransformHandler";
-import { SendBountyIntentEvent, SendTestActionEvent } from "../../Transport";
+import { SendBountyIntentEvent } from "../../Transport";
 import { translateText } from "../../Utils";
 import { GameView } from "../../view";
 
@@ -187,38 +187,7 @@ export class BountyPanel extends LitElement implements Controller {
         class="bounty-labels pointer-events-none fixed inset-0 z-[900] overflow-hidden"
       ></div>
       ${this.hostMenu === null ? nothing : this.renderHostMenu()}
-      ${this.renderTestButtons()}
     `;
-  }
-
-  /** OpenPlus Test Room: trigger features instantly (solo sandbox only). */
-  private renderTestButtons() {
-    if (this.game?.config().gameConfig().testRoom !== true) return nothing;
-    const button = (
-      label: string,
-      action: "meteors" | "gold_rush" | "plague" | "gold",
-    ) =>
-      html`<button
-        type="button"
-        class="rounded bg-white/10 px-2 py-1 text-left text-xs font-bold hover:bg-white/20"
-        @click=${() => this.eventBus.emit(new SendTestActionEvent(action))}
-      >
-        ${label}
-      </button>`;
-    return html`<div
-      class="pointer-events-auto fixed left-2 top-28 z-[1100] flex w-44 flex-col gap-1 rounded-lg border border-sky-400/40 bg-black/75 p-2 text-white backdrop-blur"
-    >
-      <div class="text-xs font-bold uppercase tracking-wide text-sky-300">
-        🧪 ${translateText("test_room.title")}
-      </div>
-      ${button(translateText("test_room.meteors"), "meteors")}
-      ${button(translateText("test_room.gold_rush"), "gold_rush")}
-      ${button(translateText("test_room.plague"), "plague")}
-      ${button(translateText("test_room.gold"), "gold")}
-      <p class="text-[10px] text-white/50">
-        ${translateText("test_room.hint")}
-      </p>
-    </div>`;
   }
 
   private renderHostMenu() {

@@ -1,4 +1,13 @@
 import { MessageType, UnitType } from "@openfront/engine-api/game/GameTypes";
+import {
+  METEOR_SHOWER_COUNT,
+  WORLD_EVENT_DURATION_SECONDS,
+  WORLD_EVENT_INTERVAL_SECONDS,
+  WORLD_EVENT_KINDS,
+  WORLD_EVENT_SOON_KEYS,
+  WORLD_EVENT_START_KEYS,
+  WORLD_EVENT_WARNING_SECONDS,
+} from "@openfront/engine-api/WorldEvents";
 import { PseudoRandom } from "@openfront/engine-lib/PseudoRandom";
 import { zInt } from "@openfront/engine-lib/snapshot/SnapshotType";
 import { z } from "zod";
@@ -25,27 +34,20 @@ import { NukeExecution } from "./NukeExecution";
 // state, so every client agrees.
 
 const TICKS_PER_SECOND = 10;
-export const EVENT_INTERVAL = 10 * 60 * TICKS_PER_SECOND;
-const WARNING = 10 * TICKS_PER_SECOND;
-export const METEOR_COUNT = 60;
-const METEOR_EVERY = (30 * TICKS_PER_SECOND) / METEOR_COUNT; // 5 ticks
-const BUFF_DURATION = 60 * TICKS_PER_SECOND;
+export const EVENT_INTERVAL = WORLD_EVENT_INTERVAL_SECONDS * TICKS_PER_SECOND;
+const WARNING = WORLD_EVENT_WARNING_SECONDS * TICKS_PER_SECOND;
+export const METEOR_COUNT = METEOR_SHOWER_COUNT;
+const METEOR_EVERY =
+  (WORLD_EVENT_DURATION_SECONDS.meteors * TICKS_PER_SECOND) / METEOR_COUNT; // 5 ticks
+const GOLD_RUSH_DURATION =
+  WORLD_EVENT_DURATION_SECONDS.gold_rush * TICKS_PER_SECOND;
+const PLAGUE_DURATION = WORLD_EVENT_DURATION_SECONDS.plague * TICKS_PER_SECOND;
 const UNDERDOG_CHECK = 5 * TICKS_PER_SECOND;
 export const UNDERDOG_MIN_HUMANS = 5;
 
-const KINDS: WorldEventKind[] = ["meteors", "gold_rush", "plague"];
-
-// Spelled out so the translation checker sees every key.
-const SOON_KEYS: Record<WorldEventKind, string> = {
-  meteors: "events_display.world_event_soon_meteors",
-  gold_rush: "events_display.world_event_soon_gold_rush",
-  plague: "events_display.world_event_soon_plague",
-};
-const START_KEYS: Record<WorldEventKind, string> = {
-  meteors: "events_display.world_event_meteors",
-  gold_rush: "events_display.world_event_gold_rush",
-  plague: "events_display.world_event_plague",
-};
+const KINDS = WORLD_EVENT_KINDS;
+const SOON_KEYS = WORLD_EVENT_SOON_KEYS;
+const START_KEYS = WORLD_EVENT_START_KEYS;
 
 export class WorldEventsExecution implements Execution {
   private mg: Game | null = null;
@@ -94,7 +96,7 @@ export class WorldEventsExecution implements Execution {
   private pick(mg: Game): WorldEventKind {
     const allowed = mg.config().isUnitDisabled(UnitType.AtomBomb)
       ? KINDS.filter((k) => k !== "meteors")
-      : KINDS;
+      : [...KINDS];
     return new PseudoRandom(mg.ticks() * 31 + 7).randElement(allowed);
   }
 
@@ -106,10 +108,10 @@ export class WorldEventsExecution implements Execution {
         this.meteorsLeft = METEOR_COUNT;
         break;
       case "gold_rush":
-        mg.setGoldRushUntil(now + BUFF_DURATION);
+        mg.setGoldRushUntil(now + GOLD_RUSH_DURATION);
         break;
       case "plague":
-        mg.setPlagueUntil(now + BUFF_DURATION);
+        mg.setPlagueUntil(now + PLAGUE_DURATION);
         break;
     }
     mg.displayMessage(START_KEYS[kind], MessageType.WORLD_EVENT, null);

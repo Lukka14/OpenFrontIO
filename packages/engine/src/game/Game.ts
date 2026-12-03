@@ -45,6 +45,7 @@ import {
   ClientID,
   GameID,
 } from "@openfront/engine-api/Schemas";
+import type { WorldEventKind } from "@openfront/engine-api/WorldEvents";
 import { MotionPlanRecord } from "@openfront/engine-lib/game/MotionPlans";
 import type { EngineConfig } from "../configuration/EngineConfig";
 import { AbstractGraph } from "../pathfinding/algorithms/AbstractGraph";
@@ -126,8 +127,8 @@ export interface UnitParamsMap {
 // Type helper to get params type for a specific unit type
 export type UnitParams<T extends UnitType> = UnitParamsMap[T];
 
-// OpenPlus world events.
-export type WorldEventKind = "meteors" | "gold_rush" | "plague";
+// OpenPlus world events (schedule shared with the client).
+export type { WorldEventKind };
 
 export type AllUnitParams = UnitParamsMap[keyof UnitParamsMap];
 

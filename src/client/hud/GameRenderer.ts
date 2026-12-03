@@ -52,6 +52,7 @@ import { SpawnTimer } from "./layers/SpawnTimer";
 import { TutorialPanel } from "./layers/TutorialPanel";
 import { UnitDisplay } from "./layers/UnitDisplay";
 import { WinModal } from "./layers/WinModal";
+import { WorldEventIndicator } from "./layers/WorldEventIndicator";
 import { loadAllSprites } from "./SpriteLoader";
 
 export function createRenderer(
@@ -211,6 +212,12 @@ export function createRenderer(
   }
   gameRightSidebar.game = game;
   gameRightSidebar.eventBus = eventBus;
+
+  const worldEvents = document.querySelector("world-event-indicator");
+  if (worldEvents instanceof WorldEventIndicator) {
+    worldEvents.game = game;
+    worldEvents.eventBus = eventBus;
+  }
 
   const settingsModal = document.querySelector(
     "settings-modal",
@@ -411,6 +418,7 @@ export function createRenderer(
     alertFrame,
     performanceOverlay,
     ...(netStats instanceof NetStatsDisplay ? [netStats] : []),
+    ...(worldEvents instanceof WorldEventIndicator ? [worldEvents] : []),
   ];
 
   const singletonLayers = new Set<Controller>([
