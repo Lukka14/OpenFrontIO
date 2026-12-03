@@ -161,58 +161,152 @@ function langCoverage(langDir: string): Record<string, number> {
   return coverage;
 }
 
+// OpenPlus self-hosting: `vite build --mode selfhost` bundles the dev client
+// (same settings as `npm run dev`, minified, hashed /assets/), and
+// `vite preview --mode selfhost` serves it with the dev server's proxies and
+// file middlewares below. resources/ isn't copied into static/ (it's 800 MB):
+// the preview serves it in place, like the dev server's publicDir.
+type Middlewares = {
+  use: (
+    fn: (
+      req: http.IncomingMessage,
+      res: http.ServerResponse,
+      next: () => void,
+    ) => void,
+  ) => void;
+};
+type MiddlewareHost = { middlewares: Middlewares };
+/** Runs a plugin's middlewares on the dev server and on `vite preview`. */
+function devAndPreview(
+  name: string,
+  install: (server: MiddlewareHost) => void,
+): Plugin {
+  return {
+    name,
+    configureServer: (server) => install(server as unknown as MiddlewareHost),
+    configurePreviewServer: (server) =>
+      install(server as unknown as MiddlewareHost),
+  };
+}
+let previewing = false;
+/**
+ * Sends a file. The dev server never caches; the preview lets browsers keep
+ * a copy and check it with an ETag (these files aren't hashed).
+ */
+function sendFile(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  filePath: string,
+) {
+  const mime = lookupMime(filePath);
+  if (mime) res.setHeader("Content-Type", mime);
+  if (!previewing) {
+    res.setHeader("Cache-Control", "no-store");
+    fs.createReadStream(filePath).pipe(res);
+    return;
+  }
+  const stat = fs.statSync(filePath);
+  const etag = `W/"${stat.size.toString(16)}-${Math.floor(stat.mtimeMs).toString(16)}"`;
+  res.setHeader("Cache-Control", "no-cache");
+  res.setHeader("ETag", etag);
+  if (req.headers["if-none-match"] === etag) {
+    res.statusCode = 304;
+    res.end();
+    return;
+  }
+  res.setHeader("Content-Length", stat.size);
+  if (req.method === "HEAD") {
+    res.end();
+    return;
+  }
+  fs.createReadStream(filePath).pipe(res);
+}
+function selfHostPreview(resourcesDir: string): Plugin {
+  return {
+    name: "openplus-selfhost-preview",
+    configurePreviewServer(server) {
+      previewing = true;
+      gameHost.start();
+      server.middlewares.use((req, res, next) => {
+        const url = req.url ?? "";
+        // Hashed bundle files never change: keep them a year.
+        if (url.startsWith("/assets/")) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+          return next();
+        }
+        if (req.method !== "GET" && req.method !== "HEAD") return next();
+        let rel: string;
+        try {
+          rel = decodeURIComponent(new URL(url, "http://x").pathname).replace(
+            /^\/+/,
+            "",
+          );
+        } catch {
+          return next();
+        }
+        if (rel === "" || rel.split(/[\\/]/).some((p) => p === "..")) {
+          return next();
+        }
+        const filePath = path.join(resourcesDir, rel);
+        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+          return next();
+        }
+        sendFile(req, res, filePath);
+      });
+      // The page itself must always be fresh, so a deploy shows up at once.
+      return () => {
+        server.middlewares.use((req, res, next) => {
+          const url = (req.url ?? "").split("?")[0];
+          if (url === "/" || url.endsWith(".html")) {
+            res.setHeader("Cache-Control", "no-cache");
+          }
+          next();
+        });
+      };
+    },
+  };
+}
+
 // Dev-only: resources/public/ is served at the site root, as the build copies
 // it into static/. Vite's publicDir (resources/) would put it under /public/.
 function serveRootPublicDir(publicDir: string): Plugin {
-  return {
-    name: "serve-root-public-dir",
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (!req.url) return next();
-        let rel = decodeURIComponent(
-          new URL(req.url, "http://x").pathname,
-        ).replace(/^\/+/, "");
-        if (rel.split(/[\\/]/).some((part) => part === "." || part === ".."))
-          return next();
-        if (rel === "" || rel.endsWith("/")) rel += "index.html";
-        const filePath = path.join(publicDir, rel);
-        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
-          return next();
-        const mime = lookupMime(filePath);
-        if (mime) res.setHeader("Content-Type", mime);
-        res.setHeader("Cache-Control", "no-store");
-        fs.createReadStream(filePath).pipe(res);
-      });
-    },
-  };
+  return devAndPreview("serve-root-public-dir", (server) => {
+    server.middlewares.use((req, res, next) => {
+      if (!req.url) return next();
+      let rel = decodeURIComponent(
+        new URL(req.url, "http://x").pathname,
+      ).replace(/^\/+/, "");
+      if (rel.split(/[\\/]/).some((part) => part === "." || part === ".."))
+        return next();
+      if (rel === "" || rel.endsWith("/")) rel += "index.html";
+      const filePath = path.join(publicDir, rel);
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
+        return next();
+      sendFile(req, res, filePath);
+    });
+  });
 }
 
 function serveProprietaryDir(
   proprietaryDir: string,
   resourcesDir: string,
 ): Plugin {
-  return {
-    name: "serve-proprietary-dir",
-    configureServer(server) {
-      // Must run before Vite's htmlFallback; skip when resources/ has the file
-      // so publicDir keeps precedence.
-      server.middlewares.use((req, res, next) => {
-        if (!req.url) return next();
-        const rel = decodeURIComponent(
-          new URL(req.url, "http://x").pathname,
-        ).replace(/^\//, "");
-        if (rel.includes("..")) return next();
-        if (fs.existsSync(path.join(resourcesDir, rel))) return next();
-        const filePath = path.join(proprietaryDir, rel);
-        if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
-          return next();
-        const mime = lookupMime(filePath);
-        if (mime) res.setHeader("Content-Type", mime);
-        res.setHeader("Cache-Control", "no-store");
-        fs.createReadStream(filePath).pipe(res);
-      });
-    },
-  };
+  return devAndPreview("serve-proprietary-dir", (server) => {
+    // Must run before Vite's htmlFallback; skip when resources/ has the file
+    // so publicDir keeps precedence.
+    server.middlewares.use((req, res, next) => {
+      if (!req.url) return next();
+      const rel = decodeURIComponent(
+        new URL(req.url, "http://x").pathname,
+      ).replace(/^\//, "");
+      if (rel.includes("..")) return next();
+      if (fs.existsSync(path.join(resourcesDir, rel))) return next();
+      const filePath = path.join(proprietaryDir, rel);
+      if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile())
+        return next();
+      sendFile(req, res, filePath);
+    });
+  });
 }
 
 // Dev-only stand-in for nginx's `location = /link` blocks (see nginx.conf).
@@ -228,51 +322,46 @@ function serveProprietaryDir(
 // production exactly and the desktop's siteUrlForAudience can emit one URL
 // shape for every environment.
 function steamLinkAliasRedirect(): Plugin {
-  return {
-    name: "steam-link-alias-redirect",
-    configureServer(server) {
-      // Matches on `originalUrl`, not `url`, and that is load-bearing.
-      //
-      // Whatever the documented middleware ordering, the measured behaviour
-      // in this config is that by the time this handler runs `req.url` has
-      // already been rewritten to "/index.html", while `originalUrl` still
-      // holds what the browser asked for. Logging both showed a request to
-      // /link arriving here as url="/index.html", originalUrl="/link".
-      // Which middleware performs that rewrite was not established, so this
-      // deliberately does not claim one.
-      //
-      // The practical warning: switching this to `req.url` type-checks,
-      // lints, runs, and silently never matches -- the dev server just keeps
-      // serving the home page with a 200. Re-verify against a running server
-      // if you change it, and use a control path (e.g. /linkxyz) to prove a
-      // 200 is not coming from the SPA fallback.
-      server.middlewares.use((req, res, next) => {
-        const requested = (req as { originalUrl?: string }).originalUrl;
-        if (!requested) return next();
+  return devAndPreview("steam-link-alias-redirect", (server) => {
+    // Matches on `originalUrl`, not `url`, and that is load-bearing.
+    //
+    // Whatever the documented middleware ordering, the measured behaviour
+    // in this config is that by the time this handler runs `req.url` has
+    // already been rewritten to "/index.html", while `originalUrl` still
+    // holds what the browser asked for. Logging both showed a request to
+    // /link arriving here as url="/index.html", originalUrl="/link".
+    // Which middleware performs that rewrite was not established, so this
+    // deliberately does not claim one.
+    //
+    // The practical warning: switching this to `req.url` type-checks,
+    // lints, runs, and silently never matches -- the dev server just keeps
+    // serving the home page with a 200. Re-verify against a running server
+    // if you change it, and use a control path (e.g. /linkxyz) to prove a
+    // 200 is not coming from the SPA fallback.
+    server.middlewares.use((req, res, next) => {
+      const requested = (req as { originalUrl?: string }).originalUrl;
+      if (!requested) return next();
 
-        // Decode before comparing, because nginx resolves percent-encoded
-        // bytes before exact `location =` matching but URL.pathname does
-        // not: "/link%2F" reaches production as /link/ and redirects, and
-        // would otherwise fall straight through here. The whole point of
-        // this plugin is that dev and production agree.
-        let pathname: string;
-        try {
-          pathname = decodeURIComponent(
-            new URL(requested, "http://x").pathname,
-          );
-        } catch {
-          // Malformed percent-encoding -- not our route; let Vite answer.
-          return next();
-        }
+      // Decode before comparing, because nginx resolves percent-encoded
+      // bytes before exact `location =` matching but URL.pathname does
+      // not: "/link%2F" reaches production as /link/ and redirects, and
+      // would otherwise fall straight through here. The whole point of
+      // this plugin is that dev and production agree.
+      let pathname: string;
+      try {
+        pathname = decodeURIComponent(new URL(requested, "http://x").pathname);
+      } catch {
+        // Malformed percent-encoding -- not our route; let Vite answer.
+        return next();
+      }
 
-        // Exact matches only, mirroring nginx's `location =`. A prefix match
-        // would swallow any future /link/* route.
-        if (pathname !== "/link" && pathname !== "/link/") return next();
-        res.writeHead(302, { Location: "/#steam-link" });
-        res.end();
-      });
-    },
-  };
+      // Exact matches only, mirroring nginx's `location =`. A prefix match
+      // would swallow any future /link/* route.
+      if (pathname !== "/link" && pathname !== "/link/") return next();
+      res.writeHead(302, { Location: "/#steam-link" });
+      res.end();
+    });
+  });
 }
 
 // Dev-only stand-in for the nginx random-worker routing (the openfront_workers
@@ -281,42 +370,41 @@ function steamLinkAliasRedirect(): Plugin {
 // vite's /api proxy).
 const RANDOM_WORKER_PATHS = ["/api/create_game", "/api/adminbot/create_game"];
 function randomWorkerCreateProxy(numWorkers: number): Plugin {
-  return {
-    name: "random-worker-create-proxy",
-    configureServer(server) {
-      server.middlewares.use((req, res, next) => {
-        if (req.method !== "POST") return next();
-        const path = (req.url ?? "").split("?")[0];
-        if (!RANDOM_WORKER_PATHS.includes(path)) return next();
-        const port = gameHost.port(
-          MASTER_PORT + 1 + Math.floor(Math.random() * numWorkers),
-        );
-        const proxyReq = http.request(
-          {
-            host: gameHost.active() === "pc" ? "127.0.0.1" : "localhost",
-            port,
-            path,
-            method: "POST",
-            headers: req.headers,
-          },
-          (proxyRes) => {
-            res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
-            proxyRes.pipe(res);
-          },
-        );
-        proxyReq.on("error", (err) => {
-          res.statusCode = 502;
-          res.end(`create proxy error: ${err.message}`);
-        });
-        req.pipe(proxyReq);
+  return devAndPreview("random-worker-create-proxy", (server) => {
+    server.middlewares.use((req, res, next) => {
+      if (req.method !== "POST") return next();
+      const path = (req.url ?? "").split("?")[0];
+      if (!RANDOM_WORKER_PATHS.includes(path)) return next();
+      const port = gameHost.port(
+        MASTER_PORT + 1 + Math.floor(Math.random() * numWorkers),
+      );
+      const proxyReq = http.request(
+        {
+          host: gameHost.active() === "pc" ? "127.0.0.1" : "localhost",
+          port,
+          path,
+          method: "POST",
+          headers: req.headers,
+        },
+        (proxyRes) => {
+          res.writeHead(proxyRes.statusCode ?? 502, proxyRes.headers);
+          proxyRes.pipe(res);
+        },
+      );
+      proxyReq.on("error", (err) => {
+        res.statusCode = 502;
+        res.end(`create proxy error: ${err.message}`);
       });
-    },
-  };
+      req.pipe(proxyReq);
+    });
+  });
 }
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const isProduction = mode === "production";
+  // OpenPlus: the dev client, built and served by `vite preview` (above).
+  const isSelfHost = mode === "selfhost";
   // Dev identity: the same INSTANCE_LETTER / NUM_WORKERS defaults the dev
   // server boots with (ServerEnv), so the dev-served index.html carries the
   // one-entry map production RenderHtml injects. The proxy below needs the
@@ -455,6 +543,50 @@ export default defineConfig(({ mode }) => {
     return undefined;
   };
 
+  // Game servers and the login service, for the dev server and the preview.
+  const devProxy: Record<string, ProxyOptions> = {
+    "/lobbies": {
+      target: "ws://localhost:3000",
+      ws: true,
+      changeOrigin: true,
+      configure: viaGameHost(3000, "ws", lobbySockets),
+    },
+    // Worker proxies
+    "/w0": {
+      target: "ws://localhost:3001",
+      ws: true,
+      secure: false,
+      changeOrigin: true,
+      configure: viaGameHost(3001, "ws"),
+      bypass: (req) => devGameHtmlBypass(req),
+      rewrite: (path) => path.replace(/^\/w0/, ""),
+    },
+    "/w1": {
+      target: "ws://localhost:3002",
+      ws: true,
+      secure: false,
+      changeOrigin: true,
+      configure: viaGameHost(3002, "ws"),
+      bypass: (req) => devGameHtmlBypass(req),
+      rewrite: (path) => path.replace(/^\/w1/, ""),
+    },
+    // Local Discord login service (local-auth/server.ts). Same-origin so
+    // its refresh cookie works for friends joining through a tunnel.
+    "/local-api": {
+      target: "http://localhost:8787",
+      changeOrigin: true,
+      xfwd: true,
+      rewrite: (path) => path.replace(/^\/local-api/, ""),
+    },
+    // API proxies
+    "/api": {
+      target: "http://localhost:3000",
+      changeOrigin: true,
+      secure: false,
+      configure: viaGameHost(3000, "http"),
+    },
+  };
+
   return {
     test: {
       globals: true,
@@ -526,7 +658,7 @@ export default defineConfig(({ mode }) => {
     },
     root: "./",
     base: "/",
-    publicDir: isProduction ? false : "resources",
+    publicDir: isProduction || isSelfHost ? false : "resources",
 
     // Vite's JS preload helper (`__vitePreload`, used by dynamic import())
     // resolves a chunk's dependency list against `base`, so with base "/" the
@@ -563,6 +695,7 @@ export default defineConfig(({ mode }) => {
             steamLinkAliasRedirect(),
           ]
         : []),
+      ...(isSelfHost ? [selfHostPreview(resourcesDir)] : []),
       ...(isProduction
         ? []
         : [
@@ -647,48 +780,13 @@ export default defineConfig(({ mode }) => {
         : undefined,
       // Automatically open the browser when the server starts
       open: process.env.SKIP_BROWSER_OPEN !== "true",
-      proxy: {
-        "/lobbies": {
-          target: "ws://localhost:3000",
-          ws: true,
-          changeOrigin: true,
-          configure: viaGameHost(3000, "ws", lobbySockets),
-        },
-        // Worker proxies
-        "/w0": {
-          target: "ws://localhost:3001",
-          ws: true,
-          secure: false,
-          changeOrigin: true,
-          configure: viaGameHost(3001, "ws"),
-          bypass: (req) => devGameHtmlBypass(req),
-          rewrite: (path) => path.replace(/^\/w0/, ""),
-        },
-        "/w1": {
-          target: "ws://localhost:3002",
-          ws: true,
-          secure: false,
-          changeOrigin: true,
-          configure: viaGameHost(3002, "ws"),
-          bypass: (req) => devGameHtmlBypass(req),
-          rewrite: (path) => path.replace(/^\/w1/, ""),
-        },
-        // Local Discord login service (local-auth/server.ts). Same-origin so
-        // its refresh cookie works for friends joining through a tunnel.
-        "/local-api": {
-          target: "http://localhost:8787",
-          changeOrigin: true,
-          xfwd: true,
-          rewrite: (path) => path.replace(/^\/local-api/, ""),
-        },
-        // API proxies
-        "/api": {
-          target: "http://localhost:3000",
-          changeOrigin: true,
-          secure: false,
-          configure: viaGameHost(3000, "http"),
-        },
-      },
+      proxy: devProxy,
+    },
+    // OpenPlus self-hosting: the same address and proxies as the dev server.
+    preview: {
+      port: 9000,
+      strictPort: true,
+      proxy: devProxy,
     },
   };
 });

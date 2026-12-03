@@ -30,6 +30,10 @@ None of these except `app/` are in git, so a deploy never touches them.
 2. Run `~/openfront/app/deploy/deploy.sh` once.
 3. Point nginx at `http://127.0.0.1:9000` (with WebSocket upgrade headers) and
    put the public hostname in `VITE_ALLOWED_HOSTS` in `openfront.env`.
+   Turn on compression in that server block (it cuts the download to about
+   a third): `gzip on; gzip_vary on; gzip_proxied any; gzip_types text/css
+   text/javascript application/javascript application/json image/svg+xml
+   application/octet-stream;`
 4. For automatic deploys: in Jenkins, create a Pipeline job using
    "Pipeline script from SCM" (this repo, branch `*/main`, script path
    `deploy/Jenkinsfile`), and let Jenkins run the script as the server user:

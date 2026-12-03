@@ -1,9 +1,13 @@
 # Self-hosted OpenFront for playing with friends.
 #
-# Runs the same three processes as `npm run dev`: the Vite client server
-# (port 9000, the only one exposed), the game server and the local Discord
-# login service. Dev mode is deliberate: production mode expects OpenFront's
+# Runs the same three processes as `npm run dev`: the website (port 9000, the
+# only one nginx talks to), the game server and the local Discord login
+# service. Dev settings are deliberate: production mode expects OpenFront's
 # hosted account API and refuses guests.
+#
+# The website is the dev client built ahead of time (`vite build --mode
+# selfhost`, see vite.config.ts) and served by `vite preview`: about 100
+# minified, cacheable files instead of the dev server's 250 unbundled ones.
 #
 # Built and started by deploy/docker-compose.yml.
 FROM node:24-slim
@@ -32,6 +36,8 @@ ENV GAME_ENV=dev \
     TURNSTILE_SITE_KEY=1x00000000000000000000AA \
     PATH=/app/node_modules/.bin:$PATH
 
+RUN vite build --mode selfhost
+
 # Runs unprivileged: as `node` by default, or as the uid that owns the
 # server's data files (docker-compose.yml sets `user:`). Code stays root-owned
 # and read-only; only Vite's cache dirs are writable by any user.
@@ -42,4 +48,5 @@ ENV HOME=/tmp
 EXPOSE 9000
 USER node
 CMD ["concurrently", "-n", "client,server,auth", "--kill-others", \
-     "vite", "tsx src/server/Server.ts", "tsx local-auth/server.ts"]
+     "vite preview --mode selfhost", "tsx src/server/Server.ts", \
+     "tsx local-auth/server.ts"]
